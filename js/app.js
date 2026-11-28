@@ -250,13 +250,13 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
       },
       flash: function () {
         if (!flash.length) return '';
-        return '<section class="sec" data-ed="flash"><div class="sec-head"><h2>' + esc(s.flashTitle || 'Flash Sale') + '</h2></div><div class="panel">' +
+        return '<section class="sec" data-ed="flash"><div class="sec-head"><h2>' + esc(s.flashTitle || 'Flash Sale') + '</h2></div><div class="panel shelf">' +
           '<div class="flash-head"><span class="on-sale">' + I.bolt + 'On Sale Now</span>' + cdHTML() + '<a class="more" href="#flash" style="color:var(--red);font-weight:700;font-size:13px">SHOP ALL PRODUCTS →</a></div>' +
           '<div class="rail">' + flash.slice(0, 12).map(function (p) { return card(p, { flash: true }); }).join('') + '</div></div></section>';
       },
       categories: function () {
         return '<section class="sec"><div class="sec-head"><h2>Categories</h2><a class="more" href="#categories">View all</a></div>' +
-          '<div class="panel catgrid" style="overflow:hidden">' + db.categories.map(function (c) { return '<a class="cat" data-ed="category" data-id="' + c.id + '" href="#c/' + c.id + '" style="--c:' + (c.icon || '#0b2a6f') + '"><span class="ci">' + catIcon(c) + '</span>' + esc(c.name) + '</a>'; }).join('') + '</div></section>';
+          '<div class="panel catgrid cat-orbit" style="overflow:hidden">' + db.categories.map(function (c) { return '<a class="cat" data-ed="category" data-id="' + c.id + '" href="#c/' + c.id + '" style="--c:' + (c.icon || '#0b2a6f') + '"><span class="ci">' + catIcon(c) + '</span>' + esc(c.name) + '</a>'; }).join('') + '</div></section>';
       },
       banners: function () {
         if (!banners.length) return '';
@@ -554,7 +554,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
 
     app.innerHTML = '<div class="wrap"><div class="crumbs"><a href="#">Home</a>›<a href="#c/' + p.category + '">' + esc(cat ? cat.name : '') + '</a>›<span>' + esc(p.name) + '</span></div>' +
       '<div class="pdp"><div><div class="panel pdp-main" data-ed="product" data-id="' + p.id + '">' +
-        '<div class="gallery"><div class="big" id="big" style="--c:' + p.color + '">' + visual(p) + '</div>' +
+        '<div class="gallery"><div class="big-stage"><div class="big" id="big" style="--c:' + p.color + '">' + visual(p) + '</div>' + calloutsHTML(p, oi, off, s) + '</div>' +
           '<div class="thumbs" id="thumbs">' + (imgs.length > 1 ? imgs.map(function (src, i) { return '<button class="' + (i ? '' : 'on') + '" data-img="' + i + '" aria-label="Photo ' + (i + 1) + '"><img src="' + SCG.imgSrc(src) + '" alt=""></button>'; }).join('') : imgs.length ? '' : vars.map(function (c, i) { return '<button class="' + (i ? '' : 'on') + '" data-c="' + c + '" aria-label="Colour ' + (i + 1) + '">' + visual(p, c) + '</button>'; }).join('')) + '</div></div>' +
         '<div><h1>' + esc(p.name) + '</h1>' +
           '<div class="sub">' + (SCG.API ? '<a href="#" class="rev-jump">' : '') + (p.reviews ? stars(p.rating) + '<span>' + p.rating + ' · ' + p.reviews + (p.reviews === 1 ? ' rating' : ' ratings') + '</span>' : stars(0) + '<span>No ratings yet</span>') + (SCG.API ? '</a>' : '') + (p.sold ? '<span>' + fmtCount(p.sold) + ' sold</span>' : '') + (p.brand ? '<span>Brand: <a href="#search/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a></span>' : '') + '</div>' +
@@ -619,6 +619,16 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
     $('#buyNow').onclick = function () { if (add()) location.hash = 'cart'; };
     tickCountdowns();
     scrollTo(0, 0);
+  }
+
+  // product page: the facts that matter, placed around the photo (they repeat what the page says below, so screen readers skip them)
+  function calloutsHTML(p, oi, off, s) {
+    var c = [];
+    c.push('<li class="c1"><small>Ships from</small><b>' + esc(oi.local ? 'Colombo' : oi.name) + '</b></li>');
+    c.push('<li class="c2"><small>Delivery</small><b>' + esc(oi.local ? s.localDays : oi.days) + ' days</b></li>');
+    if (off) c.push('<li class="c3"><small>You save</small><b>' + off + '%</b></li>');
+    if (p.reviews) c.push('<li class="c4"><small>Rated</small><b>' + esc(String(p.rating)) + ' ★</b></li>');
+    return '<ul class="pd-callouts" aria-hidden="true">' + c.join('') + '</ul>';
   }
 
   /* ---------------- CART ---------------- */

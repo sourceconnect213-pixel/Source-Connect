@@ -332,3 +332,19 @@ html { -webkit-tap-highlight-color: transparent; }   /* no blue box on tap (Andr
 @media (hover: none) {
   .side nav a:hover:not(.active) { background: transparent; border-color: transparent; }
 }
+
+/* =========================================================
+   Immersive pass: tinted off-white instead of pure white, a bento dashboard, display titles
+   ========================================================= */
+.panel, .stat, .table-wrap, .item-card { background: linear-gradient(180deg, rgba(255, 252, 246, .9), rgba(251, 246, 236, .8)); }
+.main { background: linear-gradient(180deg, rgba(255, 252, 246, .82), rgba(250, 245, 236, .76)); }
+.panel h3 { font-size: 16px; letter-spacing: -.005em; }
+/* bento: on wide screens the first number takes a double tile and a larger figure */
+@media (min-width: 1101px) {
+  /* the two money tiles get the room their figures need; the first is the big one */
+  .stats { grid-template-columns: 1.7fr 1.35fr repeat(3, minmax(0, 1fr)); }
+  .stats > .stat:first-child b { font-size: clamp(30px, 2.7vw, 42px); }
+}
+.stats .stat b { white-space: nowrap; font-size: clamp(22px, 1.9vw, 28px); }
+.stats > .stat:first-child b { font-size: clamp(26px, 2.7vw, 42px); }
+.shell.has-pv .stats > .stat:first-child b { font-size: 28px; }

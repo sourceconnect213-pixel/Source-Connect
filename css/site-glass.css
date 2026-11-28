@@ -373,3 +373,78 @@ html { -webkit-tap-highlight-color: transparent; }
   .success .tick svg path, .success .tick svg polyline { animation: none; stroke-dashoffset: 0; }
   .success .tick::after, .track-steps div.done::before, .ao-bar i.on { animation: none; }
 }
+
+/* =========================================================
+   Immersive pass (ideas from the reference videos, made for this shop):
+   tinted off-white instead of pure white, big confident section titles, a category orbit, a lit glass shelf
+   for the flash sale, product facts around the photo, a glass lens over it, and titles that arrive with the scroll.
+   ========================================================= */
+/* "stop using pure white": every white surface takes a little of the logo's cream */
+:root { --paper: #fffcf6; --paper-2: #fbf6ec; }
+.card { background: linear-gradient(180deg, rgba(255, 252, 246, .94), rgba(251, 246, 236, .86)); }
+.panel { background: linear-gradient(180deg, rgba(255, 252, 246, .74), rgba(251, 246, 236, .58)); }
+.card .media { background: radial-gradient(circle at 50% 40%, var(--paper) 0%, color-mix(in srgb, var(--c, #e7d9c1) 12%, #f6efe2) 78%); }
+.gallery .big { background: radial-gradient(circle at 50% 40%, var(--paper), color-mix(in srgb, var(--c, #e7d9c1) 14%, #f3ebdd)); border-radius: 22px; }
+
+/* section titles: large, tight, in the display face */
+.sec-head h2 { font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2.3vw, 32px); letter-spacing: -.015em; line-height: 1.1; }
+.sec-head a.more { border-radius: 999px; }
+
+/* titles arrive as they scroll in (browsers that support scroll-driven animation; others show them at once) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sec-head h2 { animation: title-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    @keyframes title-in { from { opacity: .15; transform: translateY(18px); filter: blur(6px); } }
+  }
+}
+
+/* category orbit (js/motion.js turns it on for wide screens; otherwise this is the normal grid) */
+.catgrid.orbiting { display: block; position: relative; height: 400px; padding: 0; overflow: hidden; perspective: 1200px;
+  background: radial-gradient(60% 70% at 50% 58%, rgba(255, 255, 255, .85), rgba(255, 252, 246, .35) 60%, transparent 75%), linear-gradient(180deg, rgba(255, 252, 246, .7), rgba(243, 235, 221, .5)); cursor: grab; user-select: none; }
+.catgrid.orbiting:active { cursor: grabbing; }
+.catgrid.orbiting::before { content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 150px; margin-top: -88px; border-radius: 50%; border: 1px dashed rgba(11, 42, 111, .18); pointer-events: none; }
+.catgrid.orbiting .cat { position: absolute; left: 50%; top: 50%; width: 150px; padding: 14px 8px 12px; background: linear-gradient(180deg, #fffdf8, #f7efe1); will-change: transform, opacity; transition: box-shadow .2s, background-color .2s; -webkit-user-drag: none; }
+.catgrid.orbiting .cat.front { box-shadow: inset 0 1px 0 #fff, 0 24px 40px -20px rgba(74, 52, 20, .6), 0 0 0 2px rgba(215, 20, 26, .25); }
+.catgrid.orbiting .cat:hover { transform: none; }
+.catgrid.orbiting .cat .ci { animation: none; }
+
+/* the flash sale on a lit glass shelf */
+.shelf { position: relative; overflow: hidden; background: radial-gradient(55% 90% at 50% -10%, rgba(255, 255, 255, .95), transparent 62%), linear-gradient(180deg, rgba(255, 252, 246, .78), rgba(243, 235, 221, .66)); }
+.shelf .rail { padding-bottom: 30px; }
+/* the shelf: a lit top surface and a darker front edge, so it reads as a plank and not as a scroll bar */
+.shelf::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 8px; height: 16px; border-radius: 4px 4px 8px 8px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .98) 0 38%, rgba(214, 196, 166, .95) 39% 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 14px 20px -10px rgba(74, 52, 20, .55); }
+.shelf .rail { scrollbar-width: thin; scrollbar-color: rgba(110, 86, 52, .35) transparent; }
+.shelf .card { box-shadow: inset 0 1px 0 #fff, 0 16px 22px -16px rgba(74, 52, 20, .55); }
+
+/* product page: the facts around the photo, and the glass lens */
+.big-stage { position: relative; }
+.pd-callouts { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; }
+.pd-callouts li { position: absolute; display: grid; gap: 1px; padding: 8px 12px; border-radius: 14px; min-width: 96px;
+  background: rgba(255, 252, 246, .72); -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, .9); box-shadow: inset 0 1px 0 #fff, 0 12px 24px -16px rgba(74, 52, 20, .55); animation: callout-in .5s var(--m-out) both; }
+.pd-callouts small { font-size: 10.5px; color: #5b6272; letter-spacing: .02em; }
+.pd-callouts b { font-family: var(--display); font-size: 20px; line-height: 1.1; color: var(--ink); }
+.pd-callouts .c1 { top: 14px; left: 14px; animation-delay: .1s; } .pd-callouts .c2 { bottom: 14px; left: 14px; animation-delay: .2s; }
+.pd-callouts .c3 { top: 14px; right: 14px; animation-delay: .3s; } .pd-callouts .c4 { bottom: 14px; right: 14px; animation-delay: .4s; }
+.pd-callouts .c3 b { color: #c01116; }
+@keyframes callout-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@media (max-width: 600px) {   /* phones: the facts sit under the photo instead of on it */
+  .pd-callouts { position: static; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pd-callouts li { position: static; min-width: 0; flex: 1 1 40%; }
+  .pd-callouts b { font-size: 17px; }
+}
+.pd-lens { position: absolute; left: var(--lx, 50%); top: var(--ly, 50%); width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; pointer-events: none; z-index: 2; opacity: 0; transform: scale(.85);
+  border: 1px solid rgba(255, 255, 255, .95); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 10px 24px rgba(255, 255, 255, .45), 0 18px 34px -16px rgba(5, 11, 28, .45);
+  -webkit-backdrop-filter: brightness(1.06) saturate(1.25) contrast(1.04); backdrop-filter: brightness(1.06) saturate(1.25) contrast(1.04); transition: opacity .2s, transform .2s var(--m-out); }
+.big-stage.lens-on .pd-lens { opacity: 1; transform: scale(1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-callouts li { animation: none; }
+  .pd-lens { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pd-callouts li, .pd-lens { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .pd-callouts li { background: #fffcf6; }
+}
