@@ -1465,8 +1465,8 @@
       $$('#sideNav a[data-v]').forEach(function (a) { var p = NEED[a.dataset.v]; a.hidden = !!(p && !can(p)); });
       if (me) staffFirst = String(me.displayName || me.username || '').trim().split(/\s+/)[0] || '';
       // the person at the foot of the menu: initials, name and role
-      if (me) { var nm = String(me.displayName || me.username || ''), ini = nm.trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
-        $('#sideAv').textContent = ini || '?'; $('#sideName').textContent = nm; $('#sideRole').textContent = me.mainAdmin ? 'Main admin' : 'Co-admin'; $('#sideMe').hidden = false; }
+      if (me) { var nm = String(me.displayName || me.username || '');
+        $('#sideAv').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20.5c.9-4 3.9-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg>'; $('#sideName').textContent = nm; $('#sideRole').textContent = me.mainAdmin ? 'Main admin' : 'Co-admin'; $('#sideMe').hidden = false; }
       var who = $('.side-brand small'); if (who && me) who.textContent = (me.displayName || me.username).toUpperCase() + ' · ' + (me.mainAdmin ? 'MAIN ADMIN' : 'CO-ADMIN');
       checkRenewals(); checkAccessRequests(); checkReturns();
     }

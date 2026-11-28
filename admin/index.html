@@ -17,6 +17,18 @@
   <!-- Login -->
   <div class="login" id="login">
     <div class="login-bg"></div>
+    <!-- motion behind the sign-in card: shipping lanes with parcels moving along them, and soft glass lights -->
+    <div class="login-fx" aria-hidden="true">
+      <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
+      <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <path id="lane1" class="lane" d="M-60 830 C 240 600, 540 660, 1060 250"/>
+        <path id="lane2" class="lane l2" d="M-60 280 C 300 430, 640 170, 1060 540"/>
+        <path id="lane3" class="lane l3" d="M140 1060 C 280 720, 700 780, 900 -60"/>
+        <g class="parcel"><rect x="-7" y="-6" width="14" height="12" rx="2.5"/><animateMotion dur="11s" repeatCount="indefinite" rotate="auto"><mpath href="#lane1"/></animateMotion></g>
+        <g class="parcel p2"><rect x="-6" y="-5" width="12" height="10" rx="2"/><animateMotion dur="14s" begin="-5s" repeatCount="indefinite" rotate="auto"><mpath href="#lane2"/></animateMotion></g>
+        <g class="parcel p3"><rect x="-6" y="-5" width="12" height="10" rx="2"/><animateMotion dur="16s" begin="-9s" repeatCount="indefinite" rotate="auto"><mpath href="#lane3"/></animateMotion></g>
+      </svg>
+    </div>
     <form class="login-card" id="loginForm">
       <img src="../assets/logo-sm.jpg?v=1829ee97" alt="SC Global">
       <h1>Seller Center</h1>

@@ -288,3 +288,47 @@ body { font-feature-settings: "lnum" 1; }
   .top-actions { order: 3; flex: 1 0 100%; margin-left: 0; justify-content: flex-start; }
   .top-actions:empty { display: none; }
 }
+
+/* =========================================================
+   Taps, the menu edge, the person, the sign-in motion
+   ========================================================= */
+html { -webkit-tap-highlight-color: transparent; }   /* no blue box on tap (Android Chrome); the press dip answers instead */
+
+/* the menu scrolls inside itself, so its light edge is drawn with inset shadows (an overlay box used to scroll
+   with the links and cut a line across the menu) */
+.side::after { display: none; }
+.side { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, .32), inset -1px -1px 0 rgba(255, 255, 255, .08), 0 30px 60px -30px rgba(0, 0, 0, .7); }
+
+/* the signed-in person: a person picture instead of an initial */
+.side-av svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.9; }
+
+/* the open page's tab slides in */
+.side nav a.active { animation: tab-in .32s var(--ease); }
+@keyframes tab-in { from { transform: translateX(-8px); opacity: .55; } }
+
+/* sign-in: shipping lanes with parcels moving along them, soft lights drifting, the logo floating */
+.login-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.login-fx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.login-fx .lane { fill: none; stroke: rgba(11, 42, 111, .30); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 12; animation: lane-flow 7s linear infinite; }
+.login-fx .l2 { stroke: rgba(215, 20, 26, .26); animation-duration: 9s; }
+.login-fx .l3 { stroke: rgba(161, 98, 7, .28); animation-duration: 11s; }
+@keyframes lane-flow { to { stroke-dashoffset: -280; } }
+.login-fx .parcel rect { fill: #c9924b; stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 3px 4px rgba(74, 52, 20, .35)); }
+.login-fx .p2 rect { fill: #d7141a; } .login-fx .p3 rect { fill: #0b2a6f; }
+.login-fx .orb { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .6; animation: orb-drift 18s ease-in-out infinite alternate; }
+.login-fx .o1 { width: 380px; height: 380px; left: -90px; top: -70px; background: rgba(11, 42, 111, .38); }
+.login-fx .o2 { width: 340px; height: 340px; right: -80px; bottom: -60px; background: rgba(215, 20, 26, .28); animation-duration: 22s; animation-delay: -6s; }
+.login-fx .o3 { width: 240px; height: 240px; left: 55%; top: 18%; background: rgba(255, 214, 150, .45); animation-duration: 26s; animation-delay: -11s; }
+@keyframes orb-drift { to { transform: translate(70px, 50px) scale(1.12); } }
+.login-card { z-index: 1; }
+.login-card img { animation: logo-float 5s ease-in-out infinite; }
+@keyframes logo-float { 50% { transform: translateY(-6px); box-shadow: 0 16px 28px -14px rgba(11, 42, 111, .45); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-fx .parcel { display: none; }
+  .login-fx .lane, .login-fx .orb, .login-card img, .side nav a.active { animation: none; }
+}
+/* touch screens have no real hover: a row must not stay lit after a tap */
+@media (hover: none) {
+  .side nav a:hover:not(.active) { background: transparent; border-color: transparent; }
+}
