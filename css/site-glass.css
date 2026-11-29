@@ -448,3 +448,26 @@ html { -webkit-tap-highlight-color: transparent; }
   .pd-callouts li, .pd-lens { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .pd-callouts li { background: #fffcf6; }
 }
+
+/* =========================================================
+   Interaction layer (js/fx.js): glass ripple on buttons, cards that lean toward the pointer and catch its light.
+   ========================================================= */
+.btn, .g-btn, .add-mini button, .filters .chip { position: relative; }
+.rip-wrap { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.rip { position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0); opacity: .45; background: radial-gradient(circle, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 70%); animation: rip-out .6s cubic-bezier(.22, 1, .36, 1) forwards; }
+@keyframes rip-out { to { transform: scale(1); opacity: 0; } }
+.card, .stat, .item-card { transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .25s, background-color .2s; transform-style: preserve-3d; }
+.card::before, .item-card::before, .stat::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 60%); mix-blend-mode: soft-light; }
+.card.lit::before, .item-card.lit::before, .stat.lit::before { opacity: 1; }
+.item-card { position: relative; }
+@media (prefers-reduced-motion: reduce) { .rip { display: none; } .card, .stat, .item-card { transition: none; } }
+
+/* grids: on each new list the first cards arrive one after another */
+.grid > .card:nth-child(-n+12), .rail > .card:nth-child(-n+8) { animation: card-in .5s cubic-bezier(.22, 1, .36, 1) both; }
+.grid > .card:nth-child(2), .rail > .card:nth-child(2) { animation-delay: .04s; } .grid > .card:nth-child(3), .rail > .card:nth-child(3) { animation-delay: .08s; }
+.grid > .card:nth-child(4), .rail > .card:nth-child(4) { animation-delay: .12s; } .grid > .card:nth-child(5), .rail > .card:nth-child(5) { animation-delay: .16s; }
+.grid > .card:nth-child(6), .rail > .card:nth-child(6) { animation-delay: .2s; } .grid > .card:nth-child(7), .rail > .card:nth-child(7) { animation-delay: .24s; }
+.grid > .card:nth-child(8), .rail > .card:nth-child(8) { animation-delay: .28s; } .grid > .card:nth-child(n+9):nth-child(-n+12) { animation-delay: .32s; }
+@keyframes card-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .grid > .card, .rail > .card { animation: none !important; } }
