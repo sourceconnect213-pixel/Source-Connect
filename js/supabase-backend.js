@@ -253,7 +253,8 @@
     if (path === '/admin/uploads') return uploadImage(body.get('file'));
     // ---- admin orders ----
     if (m(/^\/admin\/orders$/, path)) return rpc('admin_orders', { p_status: qs.status || null, p_payment: qs.payment || null, p_review: qs.review === '1', p_q: qs.q || null, p_limit: +(qs.limit || 50), p_offset: +(qs.offset || 0) }, 'staff');
-    if ((x = m(/^\/admin\/orders\/([^/]+)$/, path))) return rpc('admin_order', { p_number: decodeURIComponent(x[1]) }, 'staff');
+    if ((x = m(/^\/admin\/orders\/([^/]+)$/, path))) return method === 'DELETE' ? rpc('admin_order_delete', { p_number: decodeURIComponent(x[1]), p_confirm: (body && body.confirm) || '' }, 'staff')
+      : rpc('admin_order', { p_number: decodeURIComponent(x[1]) }, 'staff');
     if ((x = m(/^\/admin\/orders\/([^/]+)\/(status|shipments|verify-bank-transfer|cod-collected|cancel|resolve-review)$/, path))) {
       var n = decodeURIComponent(x[1]);
       switch (x[2]) {
@@ -270,6 +271,8 @@
     if (m(/^\/admin\/customer-accounts$/, path)) return rpc('admin_customer_accounts', { p_q: qs.q || null, p_limit: 100, p_offset: +(qs.offset || 0) }, 'staff')
       .then(function (l) { (l || []).forEach(withAvatar); return l; });
     if ((x = m(/^\/admin\/customers\/([0-9a-f-]{36})\/password$/, path))) return edge('admin-staff', { action: 'customer-password', id: x[1], newPassword: body.password }, 'staff');
+    if ((x = m(/^\/admin\/customers\/([0-9a-f-]{36})$/, path)) && method === 'DELETE') return edge('admin-staff', { action: 'customer-delete', id: x[1], confirm: (body && body.confirm) || '' }, 'staff');
+    if (m(/^\/admin\/customer-orders$/, path)) return rpc('admin_customer_orders', { p_key: qs.key || '' }, 'staff');
     if (m(/^\/admin\/customers$/, path)) return rpc('admin_customers', { p_q: qs.q || null, p_limit: +(qs.limit || 100), p_offset: +(qs.offset || 0) }, 'staff');
     if (m(/^\/admin\/audit$/, path)) return rpc('admin_audit', { p_before: qs.before ? +qs.before : null, p_action: qs.action || null, p_limit: +(qs.limit || 100) }, 'staff');
     if (path === '/admin/backups') return rpc('admin_backups', {}, 'staff');

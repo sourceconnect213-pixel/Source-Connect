@@ -387,3 +387,40 @@ tbody tr td:first-child { box-shadow: inset 0 0 0 transparent; transition: box-s
   .content > *, .stats > .stat, tbody tr { animation: none !important; }
   .switch i::after { transition: none; }
 }
+
+/* =========================================================
+   Orders and customers: photos of what was ordered, the "New orders" count, Accept, and the two-step delete
+   ========================================================= */
+.ord-cell { display: flex; align-items: center; gap: 10px; }
+.ord-th, .oi-img { flex: none; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #fff; border: 1px solid rgba(11, 42, 111, .1); box-shadow: 0 4px 10px -6px rgba(11, 42, 111, .35); }
+.ord-th.none, .oi-img.none { display: grid; place-items: center; color: var(--navy); background: rgba(255, 255, 255, .7); }
+.ord-th.none svg, .oi-img.none svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; opacity: .55; }
+.oi-row { align-items: center; }
+.oi { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.oi-img { width: 56px; height: 56px; }
+.oi-ph { flex: none; display: block; border-radius: 10px; transition: transform .2s var(--ease); }
+@media (hover: hover) { .oi-ph:hover { transform: scale(1.06); } }
+.oi-ph:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.chip-n:empty { display: none; }
+.chip-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px; border-radius: 99px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; font-feature-settings: "lnum" 1, "tnum" 1; }
+.ord-help { margin: 0 0 10px; font-size: 13px; }
+.acc-btn { margin-top: 6px; }
+.del-note { margin: -4px 0 12px; font-size: 12.5px; }
+.ds-step { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+.ds-list { margin: 0 0 14px; padding-left: 20px; font-size: 13.5px; line-height: 1.55; }
+.ds-list li { margin: 4px 0; }
+#ds2 input[name=w] { text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+.co-orders { display: grid; gap: 8px; }
+.co-ord { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 14px;
+  border: 1px solid var(--g-edge, rgba(11, 42, 111, .1)); background: rgba(255, 255, 255, .72); box-shadow: inset 0 1px 0 #fff, 0 6px 16px -12px rgba(11, 42, 111, .45); transition: transform .2s var(--ease), box-shadow .2s; }
+@media (hover: hover) { .co-ord:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #fff, 0 12px 24px -14px rgba(11, 42, 111, .5); } }
+.co-ord:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.co-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.co-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-side { flex: none; display: grid; justify-items: end; gap: 3px; font-feature-settings: "lnum" 1; }
+@media (max-width: 560px) { .co-ord { flex-wrap: wrap; } .co-side { grid-auto-flow: column; align-items: center; justify-items: start; width: 100%; padding-left: 56px; } }
+/* the final delete button: plain grey while locked, solid red with white text once DELETE is typed (hover or not) */
+#ds2 .btn.danger, #ds2 .btn.danger:hover { background: linear-gradient(180deg, #ef3a40, #c8111a); color: #fff; border-color: #c8111a; }
+#ds2 .btn.danger:disabled, #ds2 .btn.danger:disabled:hover { background: rgba(255, 255, 255, .55); color: #8a91a3; border-color: rgba(11, 42, 111, .14); box-shadow: none; cursor: not-allowed; transform: none; }
+/* very long names (no spaces) wrap inside the pop-up title instead of running past its edge */
+#modalTitle { overflow-wrap: anywhere; min-width: 0; }

@@ -1328,7 +1328,7 @@
     var me = null, saveMsg = '';
     var can = function (p) { return !!(me && me.permissions && me.permissions.indexOf(p) > -1); };
     var rs = function (n) { return money(n); };
-    var ST = { pending_payment: 'Waiting for card payment', awaiting_bank_transfer: 'Waiting for bank transfer', confirmed: 'Confirmed', processing: 'Packing', shipped: 'Shipped', arrived_lk: 'Arrived in Sri Lanka', delivered: 'Delivered', cancelled: 'Cancelled', expired: 'Expired (not paid)', refunded: 'Refunded' };
+    var ST = { pending_payment: 'Waiting for card payment', awaiting_bank_transfer: 'Waiting for bank transfer', confirmed: 'New order', processing: 'Accepted · packing', shipped: 'Shipped', arrived_lk: 'Arrived in Sri Lanka', delivered: 'Delivered', cancelled: 'Cancelled', expired: 'Expired (not paid)', refunded: 'Refunded' };
     var PAY = { pending: 'Payment pending', paid: 'Paid', cod_pending: 'COD – not collected', cod_collected: 'COD – cash collected', failed: 'Failed', cancelled: 'Cancelled', chargeback: 'CHARGEBACK', refunded: 'Refunded', partially_refunded: 'Partly refunded', unpaid: 'Unpaid' };
     var METHOD = { payhere: 'Card (PayHere)', cod: 'Cash on Delivery', bank_transfer: 'Bank transfer' };
     var FLOW = ['confirmed', 'processing', 'shipped', 'arrived_lk', 'delivered'];
@@ -1801,25 +1801,60 @@
     }
 
     // ---------- orders ----------
-    var of = { status: '', q: '' };
+    // order photos: the first photo of the product (or a parcel icon when the product has no photo / was deleted)
+    var BOX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>';
+    var thumb = function (url, cls) { return url ? '<img class="' + (cls || 'ord-th') + '" src="' + esc(url) + '" alt="" loading="lazy">' : '<span class="' + (cls || 'ord-th') + ' none">' + BOX + '</span>'; };
+    // two steps before anything is deleted: 1) read what happens and press Continue, 2) type DELETE and press the red button
+    function twoStep(o) {
+      openModal(o.title, '<div id="ds1"><p class="ds-step">Step 1 of 2</p><div class="co-err">' + WARN + esc(o.warn) + '</div><ul class="ds-list">' + o.lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>' +
+        '<div class="form-foot"><button type="button" class="btn" data-ds="no">Keep it</button><button type="button" class="btn danger" data-ds="next">Continue</button></div></div>' +
+        '<form id="ds2" class="form" hidden><p class="ds-step full">Step 2 of 2</p><p class="full" style="margin:0">This cannot be undone. Type <b>DELETE</b> in the box to confirm.</p>' +
+        '<label class="full">Type DELETE<input name="w" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"></label>' +
+        '<div class="form-foot"><button type="button" class="btn" data-ds="no">Cancel</button><button class="btn danger" disabled>' + esc(o.button) + '</button></div></form>');
+      var body = $('#modalBody'), f = $('#ds2'), go = f.querySelector('button.danger');
+      body.onclick = function (e) { var b = e.target.closest('[data-ds]'); if (!b) return;
+        if (b.dataset.ds === 'no') { closeModal(); return; }
+        $('#ds1').hidden = true; f.hidden = false; f.elements.w.focus(); };
+      f.elements.w.oninput = function () { go.disabled = this.value.trim().toUpperCase() !== 'DELETE'; };
+      f.onsubmit = function (e) { e.preventDefault(); if (go.disabled) return; go.disabled = true; go.textContent = 'Deleting…';
+        o.run('DELETE').then(function (r) { closeModal(); o.done(r); }, function (err) { go.disabled = false; go.textContent = o.button; fail(err); }); };
+    }
+
+    var of = { status: 'confirmed', q: '' };
+    var TABS = [['confirmed', 'New orders'], ['processing', 'Accepted'], ['shipped', ST.shipped], ['arrived_lk', ST.arrived_lk], ['delivered', ST.delivered], ['', 'All'], ['review', 'Needs review'],
+      ['pending_payment', ST.pending_payment], ['awaiting_bank_transfer', ST.awaiting_bank_transfer], ['cancelled', ST.cancelled], ['expired', ST.expired], ['refunded', ST.refunded]];
     VIEWS.orders.render = function (v, arg) {
-      if (arg === 'review') { of.status = 'review'; } else if (arg && ST[arg]) of.status = arg; else if (arg && /^SC-/.test(arg)) { orderModal(arg); }
-      v.innerHTML = '<div class="filters" id="otabs">' + [['', 'All']].concat([['review', 'Needs review']]).concat(Object.keys(ST).map(function (k) { return [k, ST[k]]; })).map(function (t) {
-        return '<button class="chip' + (of.status === t[0] ? ' on' : '') + '" data-st="' + t[0] + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
+      if (arg === 'review') { of.status = 'review'; } else if (arg === 'all') of.status = ''; else if (arg && ST[arg]) of.status = arg; else if (arg && /^SC-/.test(arg)) { orderModal(arg); }
+      v.innerHTML = '<div class="filters" id="otabs">' + TABS.map(function (t) {
+        return '<button class="chip' + (of.status === t[0] ? ' on' : '') + '" data-st="' + t[0] + '">' + esc(t[1]) + (t[0] === 'confirmed' ? ' <span class="chip-n" id="newN"></span>' : '') + '</button>'; }).join('') + '</div>' +
+        (of.status === 'confirmed' ? '<p class="muted ord-help">New orders that are paid (or Cash on Delivery) and waiting for you. Press <b>Accept</b> when you start packing; the order moves to <b>Accepted</b>.</p>' : '') +
         '<div class="panel" style="padding:0"><div style="padding:12px"><input id="oq" type="search" aria-label="Search orders" placeholder="Search order number, name, phone or email" value="' + esc(of.q) + '"></div><div id="olist"><p class="muted" style="padding:12px">Loading…</p></div></div>';
       function load() {
         var qs = '?limit=100' + (of.status === 'review' ? '&review=1' : of.status ? '&status=' + of.status : '') + (of.q ? '&q=' + encodeURIComponent(of.q) : '');
-        SCG.api('GET', '/admin/orders' + qs).then(function (r) {
+        var h0 = location.hash, st0 = of.status;
+        SCG.api('GET', '/admin/orders' + qs).then(function (r) { if (location.hash !== h0 || of.status !== st0 || !$('#olist')) return;
+          var acc = can('orders.update');
           $('#olist').innerHTML = r.items.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th></tr></thead><tbody>' + r.items.map(function (o) {
-            return '<tr data-n="' + esc(o.number) + '" style="cursor:pointer"><td><b>' + esc(o.number) + '</b>' + (o.needsReview ? ' <span class="tag warn">review</span>' : '') + '</td><td>' + esc(o.customer.name) + (o.customer.phone ? '<br><small class="muted">' + esc(o.customer.phone) + '</small>' : '') + '</td><td>' + rs(o.total) + '<br><small class="muted">' + o.items + ' item(s)</small></td>' +
-              '<td>' + esc(METHOD[o.paymentMethod]) + '<br><small class="' + (o.paymentStatus === 'paid' || o.paymentStatus === 'cod_collected' ? '' : 'muted') + '">' + esc(PAY[o.paymentStatus] || o.paymentStatus) + '</small></td><td>' + esc(ST[o.status] || o.status) + '</td><td><small>' + when(o.placedAt) + '</small></td></tr>';
-          }).join('') + '</tbody></table></div>' + (r.total > r.items.length ? '<p class="muted" style="padding:10px">Showing ' + r.items.length + ' of ' + r.total + '. Search to narrow down.</p>' : '') : '<p class="empty" style="padding:16px">No orders here.</p>';
-        }, function (err) { $('#olist').innerHTML = '<p class="muted" style="padding:12px">' + esc(err.message) + '</p>'; });
+            return '<tr data-n="' + esc(o.number) + '" style="cursor:pointer"><td><div class="ord-cell">' + thumb(o.thumb) + '<div><b>' + esc(o.number) + '</b>' + (o.needsReview ? ' <span class="tag warn">review</span>' : '') + '</div></div></td><td>' + esc(o.customer.name) + (o.customer.phone ? '<br><small class="muted">' + esc(o.customer.phone) + '</small>' : '') + '</td><td>' + rs(o.total) + '<br><small class="muted">' + o.items + ' item(s)</small></td>' +
+              '<td>' + esc(METHOD[o.paymentMethod]) + '<br><small class="' + (o.paymentStatus === 'paid' || o.paymentStatus === 'cod_collected' ? '' : 'muted') + '">' + esc(PAY[o.paymentStatus] || o.paymentStatus) + '</small></td><td>' + esc(ST[o.status] || o.status) +
+              (acc && o.status === 'confirmed' ? '<br><button class="btn sm primary acc-btn" data-accept="' + esc(o.number) + '">Accept</button>' : '') + '</td><td><small>' + when(o.placedAt) + '</small></td></tr>';
+          }).join('') + '</tbody></table></div>' + (r.total > r.items.length ? '<p class="muted" style="padding:10px">Showing ' + r.items.length + ' of ' + r.total + '. Search to narrow down.</p>' : '') :
+            '<p class="empty" style="padding:16px">' + (of.status === 'confirmed' && !of.q ? 'No new orders right now.' : 'No orders here.') + '</p>';
+          if (of.status === 'confirmed' && !of.q) { var n = $('#newN'); if (n) n.textContent = r.total || ''; }
+        }, function (err) { if ($('#olist')) $('#olist').innerHTML = '<p class="muted" style="padding:12px">' + esc(err.message) + '</p>'; });
+        if (of.status !== 'confirmed' || of.q) SCG.api('GET', '/admin/orders?status=confirmed&limit=1').then(function (r) { var n = $('#newN'); if (n) n.textContent = r.total || ''; }, function () {});
       }
       load();
-      $('#otabs').onclick = function (e) { var b = e.target.closest('[data-st]'); if (!b) return; of.status = b.dataset.st; $$('#otabs .chip').forEach(function (x) { x.classList.toggle('on', x === b); }); load(); };
+      $('#otabs').onclick = function (e) { var b = e.target.closest('[data-st]'); if (!b) return; of.status = b.dataset.st; route(); };
       var t; $('#oq').oninput = function (e) { clearTimeout(t); t = setTimeout(function () { of.q = e.target.value.trim(); load(); }, 300); };
-      $('#olist').onclick = function (e) { var tr = e.target.closest('tr[data-n]'); if (tr) orderModal(tr.dataset.n, load); };
+      $('#olist').onclick = function (e) {
+        var a = e.target.closest('[data-accept]');
+        if (a) { e.stopPropagation(); a.disabled = true; a.textContent = 'Accepting…';
+          SCG.api('POST', '/admin/orders/' + encodeURIComponent(a.dataset.accept) + '/status', { status: 'processing', note: 'accepted' }).then(function () { toast('Order accepted — moved to Accepted'); load(); updatePill(); },
+            function (err) { a.disabled = false; a.textContent = 'Accept'; fail(err); });
+          return; }
+        var tr = e.target.closest('tr[data-n]'); if (tr) orderModal(tr.dataset.n, load);
+      };
     };
     function orderModal(number, onChange) {
       openModal('Order ' + number, '<p class="muted">Loading…</p>');
@@ -1827,20 +1862,24 @@
         var next = FLOW[FLOW.indexOf(o.status) + 1], prev = FLOW[FLOW.indexOf(o.status) - 1];
         var c = o.customer || {};
         var acts = [];
-        if (can('orders.update') && next) acts.push('<button class="btn primary" data-act="status" data-to="' + next + '">Mark as: ' + esc(ST[next]) + '</button>');
+        if (can('orders.update') && next) acts.push(o.status === 'confirmed' ? '<button class="btn primary" data-act="status" data-to="processing">Accept order</button>'
+          : '<button class="btn primary" data-act="status" data-to="' + next + '">Mark as: ' + esc(ST[next]) + '</button>');
         if (can('orders.update') && prev && FLOW.indexOf(o.status) > -1) acts.push('<button class="btn" data-act="status" data-to="' + prev + '">Back to: ' + esc(ST[prev]) + '</button>');
         if (can('payments.verify') && o.paymentMethod === 'bank_transfer' && o.paymentStatus !== 'paid' && (o.status === 'awaiting_bank_transfer' || o.status === 'expired')) acts.push('<button class="btn primary" data-act="bank">Confirm bank transfer received</button>');
         if (can('payments.verify') && o.paymentMethod === 'cod' && o.paymentStatus === 'cod_pending' && o.status !== 'cancelled') acts.push('<button class="btn" data-act="cod">Cash collected</button>');
         if (can('orders.update') && FLOW.indexOf(o.status) > -1) acts.push('<button class="btn" data-act="ship">Add / update shipment</button>');
         if (o.needsReview && can('payments.verify')) acts.push('<button class="btn" data-act="resolve">Mark review as resolved</button>');
         if (!/cancelled|expired|refunded/.test(o.status)) acts.push('<button class="btn danger" data-act="cancel">' + (o.paymentStatus === 'paid' || o.paymentStatus === 'cod_collected' ? 'Refund / cancel' : 'Cancel order') + '</button>');
+        if (o.canDelete) acts.push('<button class="btn danger" data-act="delete">Delete order</button>');
+        var delNote = me && me.mainAdmin && !o.canDelete ? '<p class="muted del-note">' + (o.returns ? 'This order has a return request, so it is kept as a record.' : 'To delete this order, cancel it first.') + '</p>' : '';
         $('#modalBody').innerHTML =
           (o.needsReview ? '<div class="co-err">' + WARN + 'Needs review: ' + esc(o.reviewReason) + '</div>' : '') +
           '<div class="grid2"><div><p><b>' + esc(ST[o.status] || o.status) + '</b> · ' + esc(METHOD[o.paymentMethod]) + ' · <b>' + esc(PAY[o.paymentStatus] || o.paymentStatus) + '</b></p>' +
             (c.phone ? '<p>' + esc(c.name) + '<br><a href="tel:' + esc(c.phone) + '">' + esc(c.phone) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/' + esc(String(c.phone).replace(/\D/g, '').replace(/^0/, '94')) + '">WhatsApp</a>' + (c.email ? '<br>' + esc(c.email) : '') + '<br>' + esc(c.address) + ', ' + esc(c.city) + ', ' + esc(c.district) + (c.note ? '<br><i>Note: ' + esc(c.note) + '</i>' : '') + '</p>' : '<p class="muted">Customer details hidden (no permission).</p>') +
-          '</div><div>' + o.items.map(function (it) { return '<div class="sum-row"><span>' + esc(it.name) + ' <small class="muted">' + esc(it.variant) + ' ×' + it.qty + ' · ' + esc(it.sku) + '</small></span><span>' + rs(it.lineTotal) + '</span></div>'; }).join('') +
+          '</div><div>' + o.items.map(function (it) { return '<div class="sum-row oi-row"><span class="oi">' + (it.listed ? '<a class="oi-ph" target="_blank" rel="noopener" href="' + SITE + '#p/' + encodeURIComponent(it.id) + '" title="Open on the shop">' + thumb(it.image, 'oi-img') + '</a>' : thumb(it.image, 'oi-img')) +
+            '<span>' + esc(it.name) + ' <small class="muted">' + esc(it.variant) + ' ×' + it.qty + ' · ' + esc(it.sku) + '</small><br><small class="muted">' + rs(it.price) + ' each</small></span></span><span>' + rs(it.lineTotal) + '</span></div>'; }).join('') +
             '<div class="sum-row"><span>Delivery</span><span>' + rs(o.shipping) + '</span></div>' + (o.discount ? '<div class="sum-row"><span>Discount</span><span>−' + rs(o.discount) + '</span></div>' : '') + '<div class="sum-row total"><span>Total</span><span>' + rs(o.total) + '</span></div></div></div>' +
-          '<div class="filters" style="margin:12px 0">' + acts.join('') + '</div>' +
+          '<div class="filters" style="margin:12px 0">' + acts.join('') + '</div>' + delNote +
           '<h4>Timeline</h4>' + o.timeline.map(function (h) { return '<div class="sum-row"><span>' + esc(ST[h.to_status] || h.to_status) + ' <small class="muted">' + esc(h.actor) + (h.note ? ' — ' + esc(h.note) : '') + '</small></span><small>' + when(h.created_at) + '</small></div>'; }).join('') +
           (o.payments.length ? '<h4>Payments</h4>' + o.payments.map(function (p) { return '<div class="sum-row"><span>' + esc(METHOD[p.provider] || nice(p.provider)) + ' · ' + esc(PAY[p.status] || nice(p.status)) + (p.provider_payment_id ? ' · PayHere ' + esc(p.provider_payment_id) : '') + (p.card_mask ? ' · ' + esc(p.method || '') + ' ' + esc(p.card_mask) : '') + (p.reference ? ' · ref ' + esc(p.reference) : '') + (p.verified_by ? ' · checked by ' + esc(p.verified_by) : '') + '</span><small>' + rs(p.expected) + '</small></div>'; }).join('') : '') +
           (o.paymentEvents.length ? '<h4>PayHere notifications</h4>' + o.paymentEvents.map(function (e) { return '<div class="sum-row"><span>status ' + e.status_code + ' · ' + esc(nice(e.result)) + (e.signature_valid ? '' : ' · <b style="color:var(--red)">bad signature</b>') + '</span><small>' + when(e.received_at) + '</small></div>'; }).join('') : '') +
@@ -1851,7 +1890,13 @@
         $('#modalBody').onclick = function (e) {
           var b = e.target.closest('[data-act]'); if (!b) return;
           var a = b.dataset.act;
-          if (a === 'status') post('/status', { status: b.dataset.to, note: '' }, 'Status: ' + ST[b.dataset.to]);
+          if (a === 'status') post('/status', { status: b.dataset.to, note: b.dataset.to === 'processing' && o.status === 'confirmed' ? 'accepted' : '' }, b.dataset.to === 'processing' && o.status === 'confirmed' ? 'Order accepted — moved to Accepted' : 'Status: ' + ST[b.dataset.to]);
+          if (a === 'delete') twoStep({ title: 'Delete order ' + o.number, warn: 'The order will be removed for good.', button: 'Delete order',
+            lines: ['Its items, payments, shipments and history are removed from the admin and from the customer\'s account.', 'A copy of the details stays in the Audit Log.', 'The number <b>' + esc(o.number) + '</b> is never given to another order.'],
+            run: function (w) { return SCG.api('DELETE', '/admin/orders/' + encodeURIComponent(o.number), { confirm: w }); },
+            done: function () { toast('Order ' + o.number + ' deleted'); updatePill();
+              if (location.hash.indexOf(o.number) > -1) location.hash = 'orders';   // the address named the deleted order: back to the list
+              else if (onChange) onChange(); else route(); } });
           if (a === 'cod') { if (confirm('Record that the courier handed over ' + rs(o.total) + ' cash?')) post('/cod-collected', {}, 'Cash recorded'); }
           if (a === 'bank') { var ref = prompt('Check your BANK ACCOUNT (not a customer screenshot).\nEnter the bank reference for ' + rs(o.total) + ':'); if (ref) post('/verify-bank-transfer', { reference: ref, confirmChecked: true }, 'Bank transfer confirmed'); }
           if (a === 'resolve') { var n = prompt('What did you do to resolve it?'); if (n) post('/resolve-review', { note: n }, 'Review resolved'); }
@@ -1890,29 +1935,54 @@
     };
 
     // ---------- customers ----------
+    // one customer's orders with a photo of what they bought; click one to open the order
+    function customerOrders(key, name) {
+      openModal('Orders — ' + name, '<p class="muted">Loading…</p>');
+      SCG.api('GET', '/admin/customer-orders?key=' + encodeURIComponent(key)).then(function (list) {
+        var body = $('#modalBody'); if (!body) return;
+        body.innerHTML = list.length ? '<div class="co-orders">' + list.map(function (o) {
+          return '<button type="button" class="co-ord" data-n="' + esc(o.number) + '">' + thumb(o.thumb) + '<span class="co-main"><b>' + esc(o.number) + '</b><small class="muted">' + esc(o.names || '') + '</small><small>' + when(o.placedAt) + '</small></span>' +
+            '<span class="co-side"><b>' + rs(o.total) + '</b><span class="tag">' + esc(ST[o.status] || o.status) + '</span><small class="muted">' + o.items + ' item(s)</small></span></button>';
+        }).join('') + '</div>' : '<p class="empty">No orders yet.</p>';
+        body.onclick = function (e) { var b = e.target.closest('.co-ord'); if (b) orderModal(b.dataset.n); };
+      }, function (err) { $('#modalBody').innerHTML = '<p>' + esc(err.message) + '</p>'; });
+    }
     VIEWS.customers.render = function (v) {
       v.innerHTML = '<div class="panel" style="padding:0"><div style="padding:12px"><input id="cq" type="search" aria-label="Search customers" placeholder="Search name, phone or email"></div><div id="clist"><p class="muted" style="padding:12px">Loading…</p></div></div>';
       function load(q) {
         SCG.api('GET', '/admin/customers' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (list) {
           $('#clist').innerHTML = list.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Phone</th><th>Account</th><th>Orders</th><th>Paid</th><th>Last order</th></tr></thead><tbody>' + list.map(function (c) {
-            return '<tr><td><b>' + esc(c.name) + '</b>' + (c.email ? '<br><small class="muted">' + esc(c.email) + '</small>' : '') + '</td><td>' + esc(c.phone) + '</td><td>' + (c.account ? (c.verified ? 'Verified' : 'Not verified') : 'Guest') + '</td><td>' + c.orders + '</td><td>' + rs(c.spent) + '</td><td><small>' + when(c.last_order) + '</small></td></tr>';
+            return '<tr data-key="' + esc(c.key) + '" data-cname="' + esc(c.name) + '" style="cursor:pointer" title="See this customer\'s orders"><td><b>' + esc(c.name) + '</b>' + (c.email ? '<br><small class="muted">' + esc(c.email) + '</small>' : '') + '</td><td>' + esc(c.phone) + '</td><td>' + (c.account ? (c.verified ? 'Verified' : 'Not verified') : 'Guest') + '</td><td>' + c.orders + '</td><td>' + rs(c.spent) + '</td><td><small>' + when(c.last_order) + '</small></td></tr>';
           }).join('') + '</tbody></table></div>' : '<p class="empty" style="padding:16px">No customers yet.</p>';
         }, function (err) { $('#clist').innerHTML = '<p class="muted" style="padding:12px">' + esc(err.message) + '</p>'; });
       }
       load(''); var t; $('#cq').oninput = function (e) { clearTimeout(t); t = setTimeout(function () { load(e.target.value.trim()); accounts(e.target.value.trim()); }, 300); };
+      $('#clist').onclick = function (e) { var tr = e.target.closest('tr[data-key]'); if (tr) customerOrders(tr.dataset.key, tr.dataset.cname); };
       // registered accounts (also those who have not ordered yet); no email is sent, so a forgotten password is set here
       v.insertAdjacentHTML('beforeend', '<div class="panel" style="padding:0;margin-top:14px"><h3 style="padding:14px 16px 0;margin:0">Registered accounts</h3><div id="alist"><p class="muted" style="padding:12px">Loading…</p></div></div>');
       function accounts(q) {
         SCG.api('GET', '/admin/customer-accounts' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (list) {
           $('#alist').innerHTML = list.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>Customer</th><th>Phones</th><th>Address</th><th>Orders</th><th>Joined</th>' + (can('customers.write') ? '<th></th>' : '') + '</tr></thead><tbody>' + list.map(function (c) {
             return '<tr><td><div class="cust-cell">' + (c.avatarUrl ? '<img class="cust-ph" src="' + esc(c.avatarUrl) + '" alt="">' : '<span class="cust-ph">' + esc(String(c.name || '?').charAt(0).toUpperCase()) + '</span>') + '<div><b>' + esc(c.name) + '</b><br><small class="muted">' + esc(c.email || '') + '</small></div></div></td>' +
-              '<td>' + esc(c.phone || '') + (c.phone2 ? '<br><small class="muted">' + esc(c.phone2) + '</small>' : '') + '</td><td><small>' + esc(c.address || '') + '</small></td><td>' + c.orders + '</td><td><small>' + new Date(c.createdAt).toLocaleDateString() + '</small></td>' +
-              (can('customers.write') ? '<td><button class="btn sm" data-cpw="' + esc(c.id) + '" data-cname="' + esc(c.name) + '">Set new password</button></td>' : '') + '</tr>';
+              '<td>' + esc(c.phone || '') + (c.phone2 ? '<br><small class="muted">' + esc(c.phone2) + '</small>' : '') + '</td><td><small>' + esc(c.address || '') + '</small></td><td>' +
+              (c.orders ? '<button class="btn sm" data-cord="' + esc(c.id) + '" data-cname="' + esc(c.name) + '">' + c.orders + ' order' + (c.orders === 1 ? '' : 's') + '</button>' : '0') + '</td><td><small>' + new Date(c.createdAt).toLocaleDateString() + '</small></td>' +
+              (can('customers.write') ? '<td><div class="actions"><button class="btn sm" data-cpw="' + esc(c.id) + '" data-cname="' + esc(c.name) + '">Set new password</button>' +
+                (me && me.mainAdmin ? '<button class="btn sm danger" data-cdel="' + esc(c.id) + '" data-cname="' + esc(c.name) + '" data-cemail="' + esc(c.email || '') + '" data-corders="' + c.orders + '">Delete</button>' : '') + '</div></td>' : '') + '</tr>';
           }).join('') + '</tbody></table></div>' : '<p class="empty" style="padding:16px">No registered accounts yet.</p>';
         }, function (err) { $('#alist').innerHTML = '<p class="muted" style="padding:12px">' + esc(err.message) + '</p>'; });
       }
       accounts('');
       $('#alist').onclick = function (e) {
+        var od = e.target.closest('[data-cord]'); if (od) { customerOrders(od.dataset.cord, od.dataset.cname); return; }
+        var dl = e.target.closest('[data-cdel]');
+        if (dl) { var n = +dl.dataset.corders || 0;
+          twoStep({ title: 'Delete customer ' + dl.dataset.cname, warn: 'This customer account will be removed for good.', button: 'Delete customer',
+            lines: ['<b>' + esc(dl.dataset.cname) + '</b>' + (dl.dataset.cemail ? ' (' + esc(dl.dataset.cemail) + ')' : '') + ' can no longer sign in. Their saved address, cart and profile photo are removed.',
+              n ? 'Their ' + n + ' order' + (n === 1 ? '' : 's') + ' stay in Orders with the delivery details, as shop records.' : 'They have no orders.',
+              'They can sign up again later as a new customer.', 'A note of this stays in the Audit Log.'],
+            run: function (w) { return SCG.api('DELETE', '/admin/customers/' + dl.dataset.cdel, { confirm: w }); },
+            done: function () { toast(dl.dataset.cname + ' deleted'); route(); } });
+          return; }
         var b = e.target.closest('[data-cpw]'); if (!b) return;
         openModal('New password — ' + b.dataset.cname, '<form class="form" id="cpwF"><p class="full muted" style="margin:0;font-size:13px">Use this when the customer forgot their password. Check it is really them first (call the phone number on the account). Tell them the new password yourself; they can sign in with it straight away.</p>' +
           '<label class="full">New password (8+ characters)<input name="pw" required minlength="8" maxlength="72" autocomplete="off"></label><div class="form-foot"><button class="btn primary">Save password</button></div></form>');

@@ -67,7 +67,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
   }
   function fmtCount(n) { return n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n); }
   function sortNewest(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }
-  function setTitle(t) { document.title = t ? t + ' | Source Connect Global' : 'Source Connect Global'; }
+  function setTitle(t) { document.title = t ? t + ' | Source Connect Global' : 'Source Connect Global — Fashion from China, delivered across Sri Lanka'; }
 
   /* ---------------- product card ---------------- */
   function card(p, opts) {

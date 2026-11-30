@@ -137,12 +137,13 @@ check('order pop-up: payment status in plain words, not a code', odRows.some(r =
 let asked = 0; const noPrompt = d => { asked++; d.dismiss(); }; ap.on('dialog', noPrompt);
 await ap.click('#modalBody [data-act=ship]'); await ap.waitForSelector('#shipBox', { timeout: 5000 });
 check('shipment: a form with a list of statuses (staff do not type a code)', asked === 0 && (await ap.$$eval('#shipBox select[name=st] option', o => o.map(x => x.textContent).join('|'))) === 'Being prepared|Shipped from abroad|Arrived in Sri Lanka|Out for delivery|Delivered|Returned to us');
-await ap.fill('#shipBox [name=carrier]', 'Domex'); await ap.fill('#shipBox [name=trk]', 'E2E-TRK-1'); await ap.selectOption('#shipBox [name=st]', 'out_for_delivery');
+const TRK = 'E2E-TRK-' + Date.now().toString(36).toUpperCase();   // a tracking number belongs to one order only, so each run uses a new one
+await ap.fill('#shipBox [name=carrier]', 'Domex'); await ap.fill('#shipBox [name=trk]', TRK); await ap.selectOption('#shipBox [name=st]', 'out_for_delivery');
 await ap.click('#shipBox button.primary'); await ap.waitForFunction(() => !document.querySelector('#modal.open'), null, { timeout: 15000 });
 ap.off('dialog', noPrompt);
-check('shipment saved in the database', sql(`SELECT s.carrier || ' ' || s.tracking_number || ' ' || s.status FROM app.shipments s JOIN app.orders o ON o.id = s.order_id WHERE o.order_number = '${codNo}'`) === 'Domex E2E-TRK-1 out_for_delivery');
+check('shipment saved in the database', sql(`SELECT s.carrier || ' ' || s.tracking_number || ' ' || s.status FROM app.shipments s JOIN app.orders o ON o.id = s.order_id WHERE o.order_number = '${codNo}'`) === 'Domex ' + TRK + ' out_for_delivery');
 await ap.waitForTimeout(900); await ap.click(`#olist tr[data-n="${codNo}"]`); await ap.waitForSelector('#modalBody .sum-row.total', { timeout: 15000 });
-check('order pop-up shows the shipment in plain words', /Domex · tracking E2E-TRK-1\s*Out for delivery/.test(await ap.textContent('#modalBody')));
+check('order pop-up shows the shipment in plain words', new RegExp('Domex · tracking ' + TRK + '\\s*Out for delivery').test(await ap.textContent('#modalBody')));
 await ap.evaluate(() => document.getElementById('modal').classList.remove('open'));
 
 // 6. card payment: redirect is not payment; only the signed notification is
@@ -557,6 +558,71 @@ check('admin: registered accounts with both phones and the address', /Dilani Per
 await ap.click(`#alist [data-cpw="${custId}"]`); await ap.fill('#cpwF [name=pw]', 'newgalle9'); await ap.click('#cpwF button.primary'); await ap.waitForTimeout(1500);
 const relog = await (await fetch(`${SB}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON, 'content-type': 'application/json' }, body: JSON.stringify({ email: cemail, password: 'newgalle9' }) })).json();
 check('staff set a new password; the customer signs in with it', !!relog.access_token);
+
+// 10e2. orders: photo of what was bought, "New orders" → Accept → "Accepted"; customers: their orders; two-step delete of a closed order and of a customer account
+sql(`DELETE FROM app.product_images WHERE product_id = (SELECT id FROM app.products WHERE slug = 'bags-8')`);
+sql(`INSERT INTO app.product_images (product_id, url, sort_order) SELECT id, '/assets/logo-sm.jpg', 0 FROM app.products WHERE slug = 'bags-8'`);
+sql(`UPDATE app.inventory SET on_hand = 40, reserved = 0 FROM app.product_variants v WHERE v.id = inventory.variant_id AND v.sku = 'BAGS-8'`);
+const imgLoaded = (sel) => ap.waitForFunction((q) => { const i = document.querySelector(q); return !!i && i.complete && i.naturalWidth > 0; }, sel, { timeout: 10000 }).then(() => true, () => false);
+const rPhone = '071' + String(Date.now()).slice(-7);   // a new guest each run
+const nwOrder = await (await fetch(`${SB}/rest/v1/rpc/place_order`, { method: 'POST', headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, 'content-type': 'application/json' },
+  body: JSON.stringify({ p_input: { items: [{ id: 'bags-8', size: '', qty: 2 }], customer: { name: 'Ruwan Fernando', phone: rPhone, email: '', address: '4 Lake Road', city: 'Kandy', district: 'Kandy', note: '' }, payment: 'cod' }, p_customer_id: null, p_idempotency_key: null }) })).json();
+const nw = nwOrder.orderNumber;
+await ap.evaluate(() => { location.hash = 'dashboard'; }); await ap.waitForTimeout(500);
+await ap.evaluate(() => { location.hash = 'orders'; }); await ap.waitForSelector(`#olist tr[data-n="${nw}"]`, { timeout: 15000 });
+check('orders open on "New orders", with how many are waiting', /New orders/.test(await ap.textContent('#otabs .chip.on')) && +(await ap.textContent('#newN')) >= 1);
+check('the order row shows a photo of what was bought', await imgLoaded(`#olist tr[data-n="${nw}"] img.ord-th`));
+await ap.click(`#olist [data-accept="${nw}"]`);
+await ap.waitForFunction((n) => !document.querySelector(`#olist tr[data-n="${n}"]`), nw, { timeout: 15000 });
+check('Accept: the order leaves "New orders" and is "Accepted" in the database', sql(`SELECT status FROM app.orders WHERE order_number = '${nw}'`) === 'processing');
+await ap.click('#otabs [data-st="processing"]'); await ap.waitForSelector(`#olist tr[data-n="${nw}"]`, { timeout: 15000 });
+check('it is under "Accepted"', /Accepted/.test(await ap.textContent(`#olist tr[data-n="${nw}"]`)));
+await ap.click(`#olist tr[data-n="${nw}"]`); await ap.waitForSelector('#modalBody .oi-img', { timeout: 15000 });
+check('order pop-up: a photo for each item, linked to the product on the shop', await imgLoaded('#modalBody a.oi-ph img.oi-img') && await ap.$eval('#modalBody a.oi-ph', a => /#p\/bags-8$/.test(a.href)));
+check('order pop-up: an open order cannot be deleted (cancel first)', !(await ap.$('#modalBody [data-act=delete]')) && /cancel it first/.test(await ap.textContent('#modalBody')));
+await ap.screenshot({ path: OUT + '/sb-order-preview.jpg', type: 'jpeg', quality: 70 });
+ap.once('dialog', d => d.accept('test order, customer will not take it')); await ap.click('#modalBody [data-act=cancel]');
+await ap.waitForFunction(() => !document.querySelector('#modal.open'), null, { timeout: 15000 });
+await ap.evaluate((n) => { location.hash = 'orders/' + n; }, nw); await ap.waitForSelector('#modalBody [data-act=delete]', { timeout: 15000 });
+await ap.click('#modalBody [data-act=delete]');
+check('delete, step 1: says what happens, Continue', /Step 1 of 2/.test(await ap.textContent('#modalBody')) && await ap.isVisible('#ds1 [data-ds=next]') && !(await ap.isVisible('#ds2')));
+await ap.click('#ds1 [data-ds=next]');
+check('delete, step 2: the red button stays off until DELETE is typed', await ap.isVisible('#ds2') && await ap.$eval('#ds2 button.danger', b => b.disabled));
+await ap.fill('#ds2 [name=w]', 'delet'); check('… a wrong word keeps it off', await ap.$eval('#ds2 button.danger', b => b.disabled));
+await ap.fill('#ds2 [name=w]', 'delete'); check('… DELETE (any case) turns it on', await ap.$eval('#ds2 button.danger', b => !b.disabled));
+await ap.screenshot({ path: OUT + '/sb-delete-step2.jpg', type: 'jpeg', quality: 70 });
+await ap.click('#ds2 button.danger'); await ap.waitForFunction(() => !document.querySelector('#modal.open'), null, { timeout: 15000 });
+check('order deleted: gone from the database, number retired, a copy in the audit log',
+  sql(`SELECT count(*) FROM app.orders WHERE order_number = '${nw}'`) === '0' && sql(`SELECT count(*) FROM app.deleted_order_numbers WHERE order_number = '${nw}'`) === '1'
+  && sql(`SELECT count(*) FROM app.audit_logs WHERE action = 'order.delete' AND before ->> 'number' = '${nw}'`) === '1');
+// customers: click a customer → their orders (with photos) → click one → the order
+const gOrder = await (await fetch(`${SB}/rest/v1/rpc/place_order`, { method: 'POST', headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, 'content-type': 'application/json' },
+  body: JSON.stringify({ p_input: { items: [{ id: 'bags-8', size: '', qty: 1 }], customer: { name: 'Ruwan Fernando', phone: rPhone, email: '', address: '4 Lake Road', city: 'Kandy', district: 'Kandy', note: '' }, payment: 'cod' }, p_customer_id: null, p_idempotency_key: null }) })).json();
+await ap.evaluate(() => { location.hash = 'customers'; }); await ap.waitForSelector(`#clist tr[data-key="phone:${rPhone}"]`, { timeout: 15000 });
+await ap.click(`#clist tr[data-key="phone:${rPhone}"]`); await ap.waitForSelector(`#modalBody .co-ord[data-n="${gOrder.orderNumber}"]`, { timeout: 15000 });
+check('customer → their orders, each with a photo', (await ap.$$('#modalBody .co-ord')).length === 1 && await imgLoaded('#modalBody .co-ord img.ord-th'));
+await ap.click(`#modalBody .co-ord[data-n="${gOrder.orderNumber}"]`); await ap.waitForSelector('#modalBody .sum-row.total', { timeout: 15000 });
+check('… click one → the order pop-up', (await ap.textContent('#modalTitle')).includes(gOrder.orderNumber));
+await ap.evaluate(() => document.getElementById('modal').classList.remove('open'));
+// customer account: two steps, orders kept
+const delEmail = `del-${Date.now()}@example.com`;
+await fetch(`${SB}/auth/v1/signup`, { method: 'POST', headers: { apikey: ANON, 'content-type': 'application/json' },
+  body: JSON.stringify({ email: delEmail, password: 'deleteme9', data: { name: 'Nadeesha Delete', phone: '0751112233' } }) });
+const delId = sql(`SELECT id FROM app.customers WHERE email = '${delEmail}'`);
+const delOrder = await (await fetch(`${SB}/rest/v1/rpc/place_order`, { method: 'POST', headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, 'content-type': 'application/json' },
+  body: JSON.stringify({ p_input: { items: [{ id: 'bags-8', size: '', qty: 1 }], customer: { name: 'Nadeesha Delete', phone: '0751112233', email: delEmail, address: '1 Main St', city: 'Kandy', district: 'Kandy', note: '' }, payment: 'cod' }, p_customer_id: delId, p_idempotency_key: null }) })).json();
+await ap.evaluate(() => { location.hash = 'dashboard'; }); await ap.waitForTimeout(400);
+await ap.evaluate(() => { location.hash = 'customers'; }); await ap.waitForSelector(`#alist [data-cdel="${delId}"]`, { timeout: 15000 });
+await ap.click(`#alist [data-cdel="${delId}"]`);
+check('delete customer, step 1: says the orders stay', /Step 1 of 2/.test(await ap.textContent('#modalBody')) && /1 order stay/.test(await ap.textContent('#modalBody')));
+await ap.click('#ds1 [data-ds=no]'); await ap.waitForTimeout(300);
+check('"Keep it" closes without deleting', !(await ap.$('#modal.open')) && sql(`SELECT count(*) FROM app.customers WHERE id = '${delId}'`) === '1');
+await ap.click(`#alist [data-cdel="${delId}"]`); await ap.click('#ds1 [data-ds=next]'); await ap.fill('#ds2 [name=w]', 'DELETE');
+await ap.click('#ds2 button.danger'); await ap.waitForFunction(() => !document.querySelector('#modal.open'), null, { timeout: 20000 });
+await ap.waitForFunction((id) => !document.querySelector(`#alist [data-cdel="${id}"]`), delId, { timeout: 15000 });
+check('customer deleted: no account, no sign-in; the order is kept without the account',
+  sql(`SELECT count(*) FROM app.customers WHERE id = '${delId}'`) === '0' && sql(`SELECT count(*) FROM auth.users WHERE id = '${delId}'`) === '0'
+  && sql(`SELECT coalesce(customer_id::text, 'none') || '|' || ship_name FROM app.orders WHERE order_number = '${delOrder.orderNumber}'`) === 'none|Nadeesha Delete');
 
 // 10f. return / refund: a guest asks on the order page (items, reason, bank, photo); staff approve, receive, refund; the customer sees each step
 sql(`UPDATE app.inventory SET on_hand = 50, reserved = 0 FROM app.product_variants v WHERE v.id = inventory.variant_id AND v.sku IN ('BAGS-6', 'BAGS-7')`);

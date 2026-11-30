@@ -6,6 +6,7 @@
 //   {action:"change-own-password", currentPassword, newPassword}   (any staff member, clears the temporary-password flag)
 //   {action:"delete", id}   (main admin; rules checked in the database first, then the sign-in account is removed)
 //   {action:"customer-password", id, newPassword}   (customers.write; a customer forgot their password and no email is sent)
+//   {action:"customer-delete", id, confirm:"DELETE"}  (main admin; orders are kept, the account, its addresses, cart and photo are removed)
 import { ANON_KEY, clientIp, dbError, env, json, keyHeaders, preflight, rateLimited, readBody, rpc, SERVICE_KEY, userFrom } from '../_shared/common.ts';
 
 const AUTH = `${env('SUPABASE_URL')}/auth/v1`;
@@ -125,6 +126,16 @@ Deno.serve(async (req) => {
     const u = await admin(`/users/${b.id}`, 'PUT', { password: pw });
     if (!u.ok) return json(req, 400, { error: 'bad_request', message: (await u.json())?.msg ?? 'Password not accepted.' });
     return json(req, 200, { ok: true });
+  }
+  if (b?.action === 'customer-delete' && typeof b.id === 'string' && /^[0-9a-f-]{36}$/.test(b.id)) {
+    // main admin + typed confirmation + orders kept without the account + audit, in the database first
+    const s = await rpc('admin_customer_delete', { p_id: b.id, p_confirm: typeof b.confirm === 'string' ? b.confirm.slice(0, 20) : '' }, caller.token);
+    if (!s.ok) return dbError(req, s);
+    const d = await admin(`/users/${b.id}`, 'DELETE');   // removes the profile, addresses and cart with it (ON DELETE CASCADE)
+    if (!d.ok && d.status !== 404) return json(req, 500, { error: 'server_error', message: 'The orders were kept, but the account could not be removed. Please try Delete again.' });
+    const files: string[] = Array.isArray(s.data?.avatarFiles) ? s.data.avatarFiles.filter((f: unknown) => typeof f === 'string' && f.startsWith(b.id + '/')) : [];
+    if (files.length) await fetch(`${env('SUPABASE_URL')}/storage/v1/object/avatars`, { method: 'DELETE', headers: { ...keyHeaders(SERVICE_KEY), 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: files }) }).catch(() => null);
+    return json(req, 200, { ok: true, orders: s.data?.orders ?? 0 });
   }
   return json(req, 400, { error: 'bad_request', message: 'Unknown action.' });
 });
