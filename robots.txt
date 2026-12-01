@@ -1,0 +1,6 @@
+# Source Connect Global — https://sourceconnectglobal.com
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+Sitemap: https://sourceconnectglobal.com/sitemap.xml
