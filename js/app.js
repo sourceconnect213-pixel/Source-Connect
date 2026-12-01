@@ -67,6 +67,13 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
   }
   function fmtCount(n) { return n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n); }
   function sortNewest(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }
+  /* "Contact seller" products: no price, a WhatsApp / call button instead of the cart */
+  var isContact = function (p) { return SCG.isContact(p); };
+  function contactURL(p, size) {
+    var s = db.settings, msg = 'Hi Source Connect Global, I would like the price of: ' + p.name + (size ? ' (size ' + size + ')' : '') + ' ' + location.href.split('#')[0] + '#p/' + p.id;
+    return s.whatsapp ? 'https://wa.me/' + String(s.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg) : (s.phone ? 'tel:' + String(s.phone).replace(/[^\d+]/g, '') : '#');
+  }
+  function priceText(p) { return isContact(p) ? 'Contact seller' : money(p.price); }
   function setTitle(t) { document.title = t ? t + ' | Source Connect Global' : 'Source Connect Global — Fashion from China, delivered across Sri Lanka'; }
 
   /* ---------------- product card ---------------- */
@@ -80,12 +87,12 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
       (off ? '<span class="tag-off">-' + off + '%</span>' : (p.badge === 'New' ? '<span class="tag-new">NEW</span>' : '')) + '</a>' +
       '<button class="heart' + (wish ? ' on' : '') + '" data-wish="' + p.id + '" aria-label="Add to wishlist">' + I.heart + '</button>' +
       '<div class="info"><a class="title" href="#p/' + p.id + '">' + esc(p.name) + '</a>' +
-      '<div class="price">' + money(p.price) + '</div>' +
-      '<div class="was">' + (p.comparePrice ? '<s>' + money(p.comparePrice) + '</s><b>-' + off + '%</b>' : '') + '</div>' +
+      '<div class="price' + (isContact(p) ? ' ask' : '') + '">' + priceText(p) + '</div>' +
+      '<div class="was">' + (p.comparePrice && !isContact(p) ? '<s>' + money(p.comparePrice) + '</s><b>-' + off + '%</b>' : '') + '</div>' +
       (opts.flash
         ? '<div class="soldbar' + (soldPct < 45 ? ' lo' : '') + '"><i style="width:' + soldPct + '%"></i><span>' + (sold ? fmtCount(sold) + ' sold' : 'New deal') + '</span></div>' + '<div class="meta">' + ratingLine(p) + '</div>'
         : '<div class="meta">' + ratingLine(p) + '</div>' + originTag(p)) +
-      (opts.add ? '<div class="add-mini">' + (p.stock > 0 ? '<button data-add="' + p.id + '">Add to Cart</button>' : '<button disabled>Out of stock</button>') + '</div>' : '') +
+      (opts.add ? '<div class="add-mini">' + (isContact(p) ? '<a class="ask-btn" target="_blank" rel="noopener" href="' + esc(contactURL(p)) + '">Contact seller</a>' : p.stock > 0 ? '<button data-add="' + p.id + '">Add to Cart</button>' : '<button disabled>Out of stock</button>') + '</div>' : '') +
       '</div></article>';
   }
 
@@ -150,7 +157,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
       var cat = $('#searchCat').value;
       var hits = db.products.filter(function (p) { return (!cat || p.category === cat) && (p.name + ' ' + p.brand).toLowerCase().indexOf(q) > -1; }).slice(0, 6);
       if (!hits.length) return hideSuggest();
-      sug.innerHTML = hits.map(function (p) { return '<a href="#p/' + p.id + '"><span class="th" style="background:' + SCG.shade(p.color, 170) + '">' + visual(p) + '</span>' + esc(p.name) + '<small>' + money(p.price) + '</small></a>'; }).join('');
+      sug.innerHTML = hits.map(function (p) { return '<a href="#p/' + p.id + '"><span class="th" style="background:' + SCG.shade(p.color, 170) + '">' + visual(p) + '</span>' + esc(p.name) + '<small>' + priceText(p) + '</small></a>'; }).join('');
       sug.hidden = false; sel = -1;
     });
     input.addEventListener('keydown', function (e) {
@@ -433,6 +440,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
         if (st.cats.length && st.cats.indexOf(p.category) < 0) return false;
         if (st.coll && (p.collections || []).indexOf(st.coll) < 0) return false;
         if (st.flashOnly && !isFlash(p)) return false;
+        if ((st.min !== '' || st.max !== '') && isContact(p)) return false;
         if (st.min !== '' && p.price < +st.min) return false;
         if (st.max !== '' && p.price > +st.max) return false;
         if (st.rating && p.rating < st.rating) return false;
@@ -442,7 +450,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
         return true;
       });
       var recOrder = st.coll ? SCG.collectionProducts(st.coll).map(function (x) { return x.id; }) : [];
-      var srt = { rec: function (a, b) { return recOrder.indexOf(a.id) - recOrder.indexOf(b.id); }, pop: function (a, b) { return b.sold - a.sold; }, new: sortNewest, low: function (a, b) { return a.price - b.price; }, high: function (a, b) { return b.price - a.price; }, off: function (a, b) { return SCG.discount(b) - SCG.discount(a); }, rating: function (a, b) { return b.rating - a.rating; } }[st.sort];
+      var srt = { rec: function (a, b) { return recOrder.indexOf(a.id) - recOrder.indexOf(b.id); }, pop: function (a, b) { return b.sold - a.sold; }, new: sortNewest, low: function (a, b) { return isContact(a) - isContact(b) || a.price - b.price; }, high: function (a, b) { return isContact(a) - isContact(b) || b.price - a.price; }, off: function (a, b) { return SCG.discount(b) - SCG.discount(a); }, rating: function (a, b) { return b.rating - a.rating; } }[st.sort];
       list.sort(srt);
       $('#count').textContent = list.length + (list.length === 1 ? ' item found' : ' items found');
       $('#lgrid').innerHTML = list.length ? list.slice(0, st.limit).map(function (p) { return card(p, { flash: kind === 'flash', add: true }); }).join('') : '<div class="empty"><h3>No products match</h3>Try removing a filter or searching for something else.</div>';
@@ -559,11 +567,13 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
         '<div><h1>' + esc(p.name) + '</h1>' +
           '<div class="sub">' + (SCG.API ? '<a href="#" class="rev-jump">' : '') + (p.reviews ? stars(p.rating) + '<span>' + p.rating + ' · ' + p.reviews + (p.reviews === 1 ? ' rating' : ' ratings') + '</span>' : stars(0) + '<span>No ratings yet</span>') + (SCG.API ? '</a>' : '') + (p.sold ? '<span>' + fmtCount(p.sold) + ' sold</span>' : '') + (p.brand ? '<span>Brand: <a href="#search/' + encodeURIComponent(p.brand) + '">' + esc(p.brand) + '</a></span>' : '') + '</div>' +
           (isFlash(p) ? '<div class="flash-strip"><span>⚡ ' + esc(db.settings.flashTitle || 'Flash Sale') + '</span>' + cdHTML() + '</div>' : '') +
-          '<div class="price-box"><div class="now">' + money(p.price) + '</div>' + (p.comparePrice ? '<div class="old"><s>' + money(p.comparePrice) + '</s><b>-' + off + '%</b></div>' : '') + '</div>' +
+          (isContact(p) ? '<div class="price-box ask"><div class="now">Contact seller</div><div class="old">Message us for today\'s price</div></div>' : '<div class="price-box"><div class="now">' + money(p.price) + '</div>' + (p.comparePrice ? '<div class="old"><s>' + money(p.comparePrice) + '</s><b>-' + off + '%</b></div>' : '') + '</div>') +
           (vars.length > 1 ? '<div class="opt"><span>Colour</span><div class="swatches" id="sw">' + vars.map(function (c, i) { return '<button class="' + (i ? '' : 'on') + '" data-c="' + c + '" aria-label="Colour ' + (i + 1) + '">' + visual(p, c) + '</button>'; }).join('') + '</div></div>' : '') +
           ((p.sizes || []).length ? '<div class="opt"><span>Size</span><div class="sizes" id="sz">' + p.sizes.map(function (z) { var left = stockFor(p, z); return '<button class="' + (z === st.size ? 'on' : '') + (left > 0 ? '' : ' out') + '" data-s="' + esc(z) + '"' + (left > 0 ? '' : ' disabled title="Out of stock" aria-label="' + esc(z) + ', out of stock"') + '>' + esc(z) + '</button>'; }).join('') + '</div></div>' : '') +
-          '<div class="opt"><span>Quantity</span><div><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="qv">1</span><button data-q="1" aria-label="More">+</button></div> <small id="avail" style="margin-left:8px"></small></div></div>' +
-          '<div class="buy-row"><button class="btn navy" id="buyNow">Buy Now</button><button class="btn" id="addCart">Add to Cart</button><button class="btn line heart-btn" data-wish="' + p.id + '" aria-label="Wishlist" style="flex:0 0 auto;padding:14px">' + I.heart + '</button></div>' +
+          (isContact(p) ? '' : '<div class="opt"><span>Quantity</span><div><div class="qty"><button data-q="-1" aria-label="Less">−</button><span id="qv">1</span><button data-q="1" aria-label="More">+</button></div> <small id="avail" style="margin-left:8px"></small></div></div>') +
+          '<div class="buy-row">' + (isContact(p)
+            ? '<a class="btn navy" id="askSeller" target="_blank" rel="noopener" href="' + esc(contactURL(p, st.size)) + '">Contact seller' + (db.settings.whatsapp ? ' on WhatsApp' : '') + '</a>' + (db.settings.phone ? '<a class="btn" href="tel:' + esc(String(db.settings.phone).replace(/[^\d+]/g, '')) + '">Call ' + esc(db.settings.phone) + '</a>' : '')
+            : '<button class="btn navy" id="buyNow">Buy Now</button><button class="btn" id="addCart">Add to Cart</button>') + '<button class="btn line heart-btn" data-wish="' + p.id + '" aria-label="Wishlist" style="flex:0 0 auto;padding:14px">' + I.heart + '</button></div>' +
         '</div></div>' +
         '<div class="panel tabs-box"><nav id="ptabs"><button class="on" data-t="d">Description</button><button data-t="s">Specifications</button>' + (SCG.API ? '' : '<button data-t="r">Ratings</button>') + '</nav><div class="body" id="pbody"></div></div>' +
         (SCG.API ? '<div class="panel rev-panel" id="revPanel"><h2>Ratings &amp; Reviews</h2><div id="revBox"><p style="margin:0;color:var(--muted)">Loading reviews…</p></div></div>' : '') +
@@ -601,6 +611,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
     ['#thumbs', '#sw'].forEach(function (s) { if ($(s)) $(s).onclick = function (e) { var b = e.target.closest('button[data-c]'); if (b) pick(b.dataset.c); }; });
     // what can be bought in the chosen size: the "N available" note, the quantity limit and the buy buttons all follow it
     function avail() {
+      if (isContact(p)) { var ask = $('#askSeller'); if (ask) ask.href = contactURL(p, st.size); return; }
       var left = stockFor(p, st.size), a = $('#avail');
       st.qty = Math.max(1, Math.min(st.qty, Math.max(1, left))); $('#qv').textContent = st.qty;
       a.textContent = left > 0 ? left + ' available' + ((p.variants || []).length && sizes.length > 1 ? ' in size ' + st.size : '') : 'Out of stock';
@@ -615,8 +626,10 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
     big.addEventListener('mousemove', function (e) { var r = big.getBoundingClientRect(), el = big.firstElementChild; el.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%'; el.style.transform = 'scale(1.8)'; });
     big.addEventListener('mouseleave', function () { big.firstElementChild.style.transform = ''; });
     function add() { return addToCart(p.id, st.size, st.qty, st.color) > 0 || inCart(p.id) > 0; }
-    $('#addCart').onclick = add;
-    $('#buyNow').onclick = function () { if (add()) location.hash = 'cart'; };
+    if (!isContact(p)) {
+      $('#addCart').onclick = add;
+      $('#buyNow').onclick = function () { if (add()) location.hash = 'cart'; };
+    }
     tickCountdowns();
     scrollTo(0, 0);
   }
@@ -636,6 +649,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
   /** Adds to the cart without ever going over the stock. Returns how many were added. */
   function addToCart(id, size, qty, color) {
     var p = SCG.productById(id); if (!p) return 0;
+    if (isContact(p)) { toast('Please contact the seller for the price of ' + p.name); return 0; }
     var vars = p.variants || [];   // per-size stock from the server (API mode)
     if (size === undefined || size === null) {
       var inStock = vars.filter(function (v) { return v.stock > 0 && v.size; });
@@ -655,7 +669,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
     toast(add < qty ? 'Only ' + add + ' more available. Added ' + add + ' to cart.' : '✓ Added to cart: ' + p.name);
     return add;
   }
-  function cartLines() { return SCG.getCart().map(function (l, i) { var p = SCG.productById(l.id); return p ? { l: l, p: p, i: i } : null; }).filter(Boolean); }
+  function cartLines() { return SCG.getCart().map(function (l, i) { var p = SCG.productById(l.id); return p && !isContact(p) ? { l: l, p: p, i: i } : null; }).filter(Boolean); }
   function totals(lines) {
     var sub = lines.reduce(function (s, x) { return s + (x.l.sel === false ? 0 : x.p.price * x.l.qty); }, 0);
     var items = lines.reduce(function (s, x) { return s + (x.l.sel === false ? 0 : x.l.qty); }, 0);
@@ -838,7 +852,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
       $('#sumDiscRow').hidden = !q.discount; $('#sumDisc').innerHTML = q.discount ? '−' + money(q.discount) : '';
       $('#cpMsg').textContent = q.couponError || (q.coupon ? 'Code ' + q.coupon + ' applied.' : '');
       var b = $('#placeBtn'); b.disabled = !q.lines.length; b.innerHTML = 'Place Order · ' + money(q.total);
-      if (q.issues && q.issues.length) coError('Some items changed: ' + q.issues.map(function (i) { var p = SCG.productById(i.id); return (p ? p.name : i.id) + (i.size ? ' (' + i.size + ')' : '') + (i.problem === 'reduced' ? ' — only ' + i.available + ' left' : ' — sold out'); }).join('; ') + '. The total below is for what is available. Go back to your cart to change it.');
+      if (q.issues && q.issues.length) coError('Some items changed: ' + q.issues.map(function (i) { var p = SCG.productById(i.id); return (p ? p.name : i.id) + (i.size ? ' (' + i.size + ')' : '') + (i.problem === 'reduced' ? ' — only ' + i.available + ' left' : i.problem === 'contact_seller' ? ' — contact the seller for the price' : ' — sold out'); }).join('; ') + '. The total below is for what is available. Go back to your cart to change it.');
     }
     function requote() { return SCG.quote(apiItems(lines), coupon).then(showQuote, function (err) { coError(err.message); }); }
     requote();

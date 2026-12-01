@@ -168,7 +168,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
   .search { height: 46px; }   /* 44 px inside its 1 px glass edge */
   .drawer .catlist a { min-height: 44px; }
   .btn { min-height: 44px; }
-  .add-mini button { min-height: 44px; }
+  .add-mini button, .add-mini .ask-btn { min-height: 44px; display: flex; align-items: center; justify-content: center; }
   .heart::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }   /* 32px icon, 44px target */
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select { min-height: 44px; }
   .search input, .search select { min-height: 0; }

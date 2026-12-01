@@ -857,3 +857,10 @@ img.ia.ia-in { animation: iaIn .75s cubic-bezier(.22, 1, .36, 1) backwards; }
   .acct-edit { margin: 0; }
   .acct-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 16px 16px; }
 }
+
+/* "Contact seller" products: no price, a WhatsApp / call button instead of the cart */
+.card .price.ask { color: var(--navy); font-size: 15px; }
+.add-mini .ask-btn { display: block; width: 100%; min-height: 32px; font-size: 12px; font-weight: 700; padding: 7px; border-radius: 6px; border: 1px solid #1a8f4c; color: #146c3a; text-align: center; text-decoration: none; transition: .2s; }
+.add-mini .ask-btn:hover { background: #1a8f4c; color: #fff; }
+.price-box.ask .now { color: var(--navy); font-size: 24px; }
+.buy-row a.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }

@@ -302,6 +302,40 @@ check('cart + button stops at the stock of that size', /Only 2 in stock in size 
 await zc.close();
 sql(`UPDATE app.products SET status = 'archived' WHERE slug = '${sizeSlug}'`);
 
+// 6g. "Contact seller": the admin hides the price; the shop shows a WhatsApp button instead of the cart
+await ap.goto(SITE + '/admin/#products/new'); await ap.waitForSelector('#pform', { timeout: 15000 });
+await ap.fill('#pform [name=name]', 'E2E Ask Price Sofa'); await ap.fill('#pform [name=sizes]', '');
+await ap.fill('#pform [name=price]', '');
+await ap.click('#pform button.primary'); await ap.waitForTimeout(400);
+check('without "Contact seller" the form still asks for a price', (await ap.isVisible('#pform')) && !sql(`SELECT slug FROM app.products WHERE name = 'E2E Ask Price Sofa'`));
+await ap.click('#pform label.switch:has([name=contactSeller])');
+check('turning on "Contact seller" makes the price optional', !(await ap.$eval('#pform [name=price]', e => e.required)));
+await ap.click('#pform button.primary');
+await ap.waitForFunction(() => !SCG.syncing(), null, { timeout: 25000 }); await ap.waitForTimeout(800);
+const askSlug = sql(`SELECT slug FROM app.products WHERE name = 'E2E Ask Price Sofa'`);
+check('a "Contact seller" product is saved with no price', sql(`SELECT coalesce(price_cents::text, 'null') || ',' || contact_seller FROM app.products WHERE slug = '${askSlug}'`) === 'null,true');
+await ap.goto(SITE + '/admin/#products'); await ap.waitForSelector('#ptb tr', { timeout: 15000 }); await ap.fill('#pq', 'E2E Ask Price'); await ap.waitForTimeout(300);
+check('the products list shows "Contact seller" instead of a price box', /Contact seller/.test(await ap.textContent(`#ptb tr[data-id="${askSlug}"]`)) && !(await ap.$(`#ptb tr[data-id="${askSlug}"] [data-f=price]`)));
+await ap.click(`#ptb tr[data-id="${askSlug}"] [data-edit]`); await ap.waitForSelector('#pform', { timeout: 10000 });
+check('editing it again shows "Contact seller" switched on', await ap.$eval('#pform [name=contactSeller]', e => e.checked));
+await ap.click('#modal [data-close]');
+const askC = await ctx(); const askP = await page(askC, 'shop-contact-seller');
+await askP.goto(withSb('#search/E2E Ask Price')); await askP.waitForSelector(`.card[data-id="${askSlug}"]`, { timeout: 20000 }); await askP.waitForTimeout(500);
+const ask_kcard = await askP.$eval(`.card[data-id="${askSlug}"]`, c => ({ price: c.querySelector('.price').textContent, ask: c.querySelector('.ask-btn')?.getAttribute('href') || '', add: !!c.querySelector('[data-add]') }));
+check('shop card: "Contact seller" instead of a price, WhatsApp button instead of Add to Cart', ask_kcard.price === 'Contact seller' && /^https:\/\/wa\.me\/\d+\?text=/.test(ask_kcard.ask) && !ask_kcard.add, JSON.stringify(ask_kcard));
+await askP.goto(withSb('#p/' + askSlug)); await askP.waitForSelector('#askSeller', { timeout: 20000 }); await askP.waitForTimeout(400);
+const ask_kpdp = await askP.evaluate(() => ({ now: document.querySelector('.price-box .now').textContent, href: document.querySelector('#askSeller').href, cart: !!document.querySelector('#addCart, #buyNow'), qty: !!document.querySelector('#qv') }));
+check('product page: no price, no cart buttons, a WhatsApp link that names the product', ask_kpdp.now === 'Contact seller' && !ask_kpdp.cart && !ask_kpdp.qty && decodeURIComponent(ask_kpdp.href).includes('E2E Ask Price Sofa'), JSON.stringify(ask_kpdp));
+await askP.screenshot({ path: OUT + '/sb-contact-seller.jpg', type: 'jpeg', quality: 70 });
+const ask_kadd = await askP.evaluate(id => { SCG.saveCart([{ id, size: '', qty: 1, sel: true }]); return SCG.getCart().length; }, askSlug);
+await askP.goto(withSb('#cart')); await askP.waitForTimeout(1500);
+check('an old cart line for it is not shown or charged', ask_kadd === 1 && !(await askP.$(`.cart-row:has-text("E2E Ask Price Sofa")`)));
+const ask_kq = await rpc('quote_cart', { p_items: [{ id: askSlug, size: '', qty: 1 }] });
+check('the server refuses to price it in a cart', ask_kq.lines.length === 0 && ask_kq.issues[0]?.problem === 'contact_seller', JSON.stringify(ask_kq.issues));
+await askP.evaluate(() => SCG.saveCart([]));
+await askC.close();
+sql(`UPDATE app.products SET status = 'archived' WHERE slug = '${askSlug}'`);
+
 // 7. customer account (Supabase Auth)
 const acc = await ctx(); const cp = await page(acc, 'customer');
 await cp.goto(withSb('#account')); await cp.waitForSelector('#regF', { timeout: 20000 });

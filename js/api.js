@@ -139,7 +139,7 @@
   var LOCAL_ONLY = { adminUser: 1, adminPass: 1, adminPassHash: 1, adminSalt: 1, adminDefault: 1, paymentMethods: 1 };   // never sent (old browser-only login, derived list)
   function productBody(p) {
     var imgs = (p.images && p.images.length ? p.images : (p.image ? [p.image] : [])).filter(function (u) { return /^(https?:\/\/|\/)/.test(u); });
-    return { id: p.id, name: p.name, category: p.category, brand: p.brand || '', description: p.description || '', badge: p.badge || '', price: +p.price, comparePrice: +p.comparePrice || 0,
+    return { id: p.id, name: p.name, category: p.category, brand: p.brand || '', description: p.description || '', badge: p.badge || '', price: p.contactSeller && !(+p.price > 0) ? 0 : +p.price, comparePrice: +p.comparePrice || 0, contactSeller: !!p.contactSeller,
       color: p.color || '#0b2a6f', accent: p.accent || '', shape: p.shape || 'tshirt', pattern: p.pattern || 'solid', origin: p.origin || 'local', sizes: p.sizes || [],
       collections: p.collections || [], images: imgs.slice(0, 8), featured: !!p.featured, flash: !!p.flash, status: p.status || 'active' };
   }

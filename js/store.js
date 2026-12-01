@@ -434,7 +434,9 @@
   function imgSrc(u) { u = String(u || ''); return (/^(data:image\/|https?:\/\/|blob:)/i.test(u) || !/^[a-z][\w+.-]*:/i.test(u)) ? escapeHTML(u) : ''; }
   function safeColor(c, d) { return /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : (d || '#0b2a6f'); }
   function money(n) { return escapeHTML(load().settings.currency || 'Rs.') + ' ' + Number(n || 0).toLocaleString('en-US'); }
-  function discount(p) { return p.comparePrice > p.price ? Math.round((1 - p.price / p.comparePrice) * 100) : 0; }
+  /** "Contact seller" product: no price is shown and it cannot go in the cart. */
+  function isContact(p) { return !!(p && (p.contactSeller || p.price === null || p.price === undefined)); }
+  function discount(p) { return !isContact(p) && p.comparePrice > p.price ? Math.round((1 - p.price / p.comparePrice) * 100) : 0; }
 
   function categoryById(id) { return load().categories.filter(function (c) { return c.id === id; })[0]; }
   function collectionById(id) { return load().collections.filter(function (c) { return c.id === id; })[0]; }
@@ -557,7 +559,7 @@
   global.SCG = {
     SHAPES: SHAPES, PATTERNS: PATTERNS,
     load: load, save: save, reset: reset, reload: reload, seed: seed, setCache: setCache, apiMode: API_MODE,
-    uid: uid, slug: slug, money: money, discount: discount, escapeHTML: escapeHTML, imgSrc: imgSrc, safeColor: safeColor,
+    uid: uid, slug: slug, money: money, discount: discount, isContact: isContact, escapeHTML: escapeHTML, imgSrc: imgSrc, safeColor: safeColor,
     productSVG: productSVG, garmentSVG: garmentSVG, productVisual: productVisual, shade: shade,
     categoryById: categoryById, collectionById: collectionById, productById: productById,
     origins: origins, originById: originById, originInfo: originInfo, productImages: productImages, collectionProducts: collectionProducts, storageUsed: storageUsed, DEFAULT_ORIGINS: DEFAULT_ORIGINS,

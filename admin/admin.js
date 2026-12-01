@@ -7,6 +7,9 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = SCG.escapeHTML, money = SCG.money;
+  // "Contact seller" products have no price on the website (and may have none at all here)
+  var isC = function (p) { return SCG.isContact(p); };
+  var pmoney = function (p) { return isC(p) ? 'Contact seller' : money(p.price); };
   var db = SCG.load();
   var SESSION = 'scg_admin_session';
   var MIN_PER_CATEGORY = 10;
@@ -377,7 +380,7 @@
           (n < MIN_PER_CATEGORY ? '<div class="warn-text">' + WARN + esc(c.name) + ' needs ' + (MIN_PER_CATEGORY - n) + ' more item(s)</div>' : '');
       }).join('') + '</div></div>' +
       '<div class="panel"><h3>Top selling products</h3><div class="top-list">' + top.map(function (p) {
-        return '<a href="#products/edit:' + p.id + '">' + thumb(p) + '<span>' + esc(p.name) + '<br><small class="muted">' + money(p.price) + '</small></span><b>' + p.sold + ' sold</b></a>';
+        return '<a href="#products/edit:' + p.id + '">' + thumb(p) + '<span>' + esc(p.name) + '<br><small class="muted">' + pmoney(p) + '</small></span><b>' + p.sold + ' sold</b></a>';
       }).join('') + '</div></div></div>' +
       '<div class="cols"><div class="panel"><h3>Recent orders</h3>' + (os.length ? os.slice(0, 6).map(function (o) {
         return '<a href="#orders/id:' + o.id + '" style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(o.id) + '</b><br><small class="muted">' + esc(o.customer.name) + '</small></span><span style="text-align:right">' + money(o.total) + '<br>' + statusTag(o.status) + '</span></a>';
@@ -454,7 +457,7 @@
         return '<tr data-id="' + p.id + '" class="' + (sel[p.id] ? 'sel' : '') + '"><td class="chk"><input type="checkbox" data-sel' + (sel[p.id] ? ' checked' : '') + ' aria-label="Select"></td>' +
           '<td><div class="prod-cell">' + thumb(p) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.brand || '') + ' · ' + esc(p.id) + '</small></div></div></td>' +
           '<td>' + esc(c ? c.name : '—') + '</td>' +
-          '<td><input class="inline" type="number" min="0" data-f="price" value="' + p.price + '" aria-label="Price">' + (off ? '<br><small class="muted"><s>' + money(p.comparePrice) + '</s> -' + off + '%</small>' : '') + '</td>' +
+          '<td>' + (isC(p) ? '<span class="tag">Contact seller</span>' : '<input class="inline" type="number" min="0" data-f="price" value="' + p.price + '" aria-label="Price">') + (off ? '<br><small class="muted"><s>' + money(p.comparePrice) + '</s> -' + off + '%</small>' : '') + '</td>' +
           '<td><input class="inline" type="number" min="0" data-f="stock" value="' + p.stock + '" aria-label="Stock" style="width:64px' + (p.stock <= 5 ? ';border-color:#f59e0b' : '') + '"></td>' +
           '<td><select data-f="origin" aria-label="Ships from" style="width:auto;padding:6px">' + originOptions(p.origin) + '</select></td>' +
           '<td>' + sw('flash', p.flash, '', 'In Flash Sale: ' + p.name) + '</td>' +
@@ -474,6 +477,7 @@
     $('#ptb').addEventListener('change', function (e) {
       var tr = e.target.closest('tr'); if (!tr) return; var p = prod(tr.dataset.id);
       if (e.target.matches('[data-sel]')) { sel[p.id] = e.target.checked; tr.classList.toggle('sel', e.target.checked); bulkUI(); return; }
+      if (e.target.name === 'flash' && isC(p) && e.target.checked) { e.target.checked = false; toast('A "Contact seller" product has no price, so it cannot be in the flash sale'); return; }
       if (e.target.name === 'flash') { p.flash = e.target.checked; if (p.flash && !p.comparePrice) { p.comparePrice = Math.round(p.price * 1.3 / 10) * 10; } commit(p.flash ? 'Added to flash sale' : 'Removed from flash sale'); return; }
       var f = e.target.dataset.f; if (!f) return;
       if (f !== 'origin' && !okNum(e.target, p, f)) return;
@@ -494,11 +498,11 @@
       if (act === 'disc' && !(+$('#bdisc').value)) { toast('Enter a discount % first'); return; }
       if (act === 'del') { if (!confirm('Delete ' + list.length + ' products? This cannot be undone.')) return; var gone = ids(); db.products = db.products.filter(function (p) { return gone.indexOf(p.id) < 0; }); sel = {}; }
       list.forEach(function (p) {
-        if (act === 'flash-on') { p.flash = true; if (!p.comparePrice) p.comparePrice = Math.round(p.price * 1.3 / 10) * 10; }
+        if (act === 'flash-on' && !isC(p)) { p.flash = true; if (!p.comparePrice) p.comparePrice = Math.round(p.price * 1.3 / 10) * 10; }
         if (act === 'flash-off') p.flash = false;
         if (act === 'origin') p.origin = $('#borig').value;
         if (act === 'coll') { var c = $('#bcoll').value; p.collections = p.collections || []; if (p.collections.indexOf(c) < 0) p.collections.push(c); }
-        if (act === 'disc') {
+        if (act === 'disc' && !isC(p)) {
           var pct = Math.min(90, Math.max(1, +$('#bdisc').value || 0));
           var base = p.comparePrice > p.price ? p.comparePrice : p.price;
           p.comparePrice = base; p.price = Math.round(base * (1 - pct / 100) / 10) * 10;
@@ -528,7 +532,8 @@
       '<label class="full">Product name<input name="name" required value="' + esc(d.name) + '" placeholder="e.g. Classic Crew Tee"></label>' +
       '<label>Category<select name="category">' + db.categories.map(function (c) { return '<option value="' + c.id + '"' + (c.id === d.category ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></label>' +
       '<label>Brand<input name="brand" value="' + esc(d.brand || '') + '"></label>' +
-      '<label>Price (' + esc(db.settings.currency) + ')<input name="price" type="number" min="1" required value="' + d.price + '"></label>' +
+      '<label>Price (' + esc(db.settings.currency) + ')<input name="price" type="number" min="1"' + (d.contactSeller ? '' : ' required') + ' value="' + (d.price || '') + '" placeholder="' + (d.contactSeller ? 'Optional, not shown on the website' : '') + '"></label>' +
+      '<div class="full">' + sw('contactSeller', !!d.contactSeller, 'Contact seller: hide the price on the website and show a WhatsApp / call button instead (cannot be added to the cart)') + '</div>' +
       '<label>Original price (before discount)<input name="comparePrice" type="number" min="0" placeholder="Optional, shows -% off" value="' + (d.comparePrice || '') + '"></label>' +
       '<label>Stock quantity<input name="stock" type="number" min="0" required value="' + d.stock + '"></label>' +
       '<label>Ships from<select name="origin">' + originOptions(d.origin) + '</select></label>' +
@@ -553,6 +558,11 @@
       '<div class="full" style="display:flex;gap:18px;flex-wrap:wrap">' + sw('flash', d.flash, 'Show in Flash Sale') + sw('featured', d.featured, 'Featured') + '</div>' +
       '<div class="form-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">' + (isNew ? 'Add Product' : 'Save Changes') + '</button></div></form>');
     var f = $('#pform'), E = f.elements;
+    E.contactSeller.onchange = function () {
+      var on = E.contactSeller.checked; E.price.required = !on; E.price.placeholder = on ? 'Optional, not shown on the website' : '';
+      if (on && E.flash.checked) { E.flash.checked = false; toast('Removed from the flash sale: a "Contact seller" product has no price'); }
+    };
+    E.flash.onchange = function () { if (E.flash.checked && E.contactSeller.checked) { E.flash.checked = false; toast('A "Contact seller" product cannot be in the flash sale'); } };
     function drawGal() {
       $('#gal').innerHTML = (d.images.length ? d.images.map(function (src, i) {
         return '<div class="g" data-i="' + i + '"><img src="' + esc(src) + '" alt="">' + (i ? '' : '<span class="main">MAIN</span>') +
@@ -594,14 +604,15 @@
     f.onsubmit = function (e) {
       e.preventDefault();
       if (!E.name.value.trim()) { toast('Please type a product name'); E.name.focus(); return; }
+      if (!E.contactSeller.checked && !(+E.price.value > 0)) { toast('Enter a price, or turn on "Contact seller"'); E.price.focus(); return; }
       var out = Object.assign(d, {
         name: E.name.value.trim(), category: E.category.value, badge: E.badge.value, brand: E.brand.value.trim(),
-        price: +E.price.value || 0, comparePrice: +E.comparePrice.value || 0, stock: +E.stock.value || 0,
+        price: +E.price.value || 0, comparePrice: E.contactSeller.checked ? 0 : +E.comparePrice.value || 0, stock: +E.stock.value || 0, contactSeller: E.contactSeller.checked,
         color: E.color.value, accent: E.accent.value, shape: E.shape.value, pattern: E.pattern.value, origin: E.origin.value,
         rating: Math.min(5, +E.rating.value || 0), reviews: +E.reviews.value || 0, sold: +E.sold.value || 0,
         sizes: E.sizes.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
         collections: $$('input[name=collections]:checked', f).map(function (x) { return x.value; }),
-        description: E.description.value.trim(), featured: E.featured.checked, flash: E.flash.checked
+        description: E.description.value.trim(), featured: E.featured.checked, flash: E.flash.checked && !E.contactSeller.checked
       });
       out.images = d.images.slice(0, 8); out.image = out.images[0] || '';
       if (isNew && f._newStock) out.stockBySize = f._newStock;   // stock for each size of a new product (server mode)
@@ -663,14 +674,14 @@
     });
     $('#fapply').onclick = function () {
       var pct = Math.min(90, +$('#fpct').value || 0); if (!pct) { toast('Enter a % first'); return; }
-      list.forEach(function (p) { var base = p.comparePrice > p.price ? p.comparePrice : p.price; p.comparePrice = base; p.price = Math.round(base * (1 - pct / 100) / 10) * 10; });
+      list.filter(function (p) { return !isC(p); }).forEach(function (p) { var base = p.comparePrice > p.price ? p.comparePrice : p.price; p.comparePrice = base; p.price = Math.round(base * (1 - pct / 100) / 10) * 10; });
       commit(pct + '% off applied to ' + list.length + ' products'); route();
     };
     $('#fclear').onclick = function () { if (!list.length || !confirm('Remove all ' + list.length + ' products from the flash sale?')) return; list.forEach(function (p) { p.flash = false; }); commit('Flash sale cleared'); route(); };
     $('#fadd').onclick = function () {
-      var others = db.products.filter(function (p) { return !p.flash; });
+      var others = db.products.filter(function (p) { return !p.flash && !isC(p); });
       openModal('Add to Flash Sale', '<input id="fs" aria-label="Search products" placeholder="Search products…" style="margin-bottom:10px"><div class="checks" id="fl" style="max-height:340px;overflow:auto">' +
-        others.map(function (p) { return '<label data-n="' + esc(p.name.toLowerCase()) + '"><input type="checkbox" value="' + p.id + '"> ' + esc(p.name) + ' <span class="muted">' + money(p.price) + '</span></label>'; }).join('') +
+        others.map(function (p) { return '<label data-n="' + esc(p.name.toLowerCase()) + '"><input type="checkbox" value="' + p.id + '"> ' + esc(p.name) + ' <span class="muted">' + pmoney(p) + '</span></label>'; }).join('') +
         '</div><div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap"><input id="fpct2" type="number" aria-label="Discount percent (optional)" min="0" max="90" placeholder="% off (optional)" style="width:160px"><button class="btn primary" id="fok">Add selected</button></div>');
       $('#fs').oninput = function (e) { var q = e.target.value.toLowerCase(); $$('#fl label').forEach(function (l) { l.hidden = l.dataset.n.indexOf(q) < 0; }); };
       $('#fok').onclick = function () {
@@ -818,8 +829,8 @@
       var r = $('#rule').value, val = $('#ruleVal').value, list = db.products.slice();
       if (r === 'cat') list = list.filter(function (p) { return p.category === val; });
       if (r === 'from') list = list.filter(function (p) { return (p.origin || 'local') === val; });
-      if (r === 'under') list = list.filter(function (p) { return p.price < +val; });
-      if (r === 'sale') list = list.filter(function (p) { return p.comparePrice > p.price; });
+      if (r === 'under') list = list.filter(function (p) { return !isC(p) && p.price < +val; });
+      if (r === 'sale') list = list.filter(function (p) { return !isC(p) && p.comparePrice > p.price; });
       if (r === 'flash') list = list.filter(function (p) { return p.flash; });
       if (r === 'new') list = list.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 20);
       return list.filter(function (p) { return (p.collections || []).indexOf(c.id) < 0; });
@@ -846,7 +857,7 @@
           '<label class="tchk"><input type="checkbox" data-sel' + (sel[p.id] ? ' checked' : '') + ' aria-label="Select ' + esc(p.name) + '"></label>' +
           '<div class="tthumb" style="background:' + SCG.shade(p.color || '#0b2a6f', 170) + '">' + SCG.productVisual(p) + (off ? '<span class="toff">-' + off + '%</span>' : '') + (p.flash ? '<span class="tflash">⚡</span>' : '') + '</div>' +
           '<b class="tname">' + esc(p.name) + '</b><small class="muted">' + esc(o.local ? 'Colombo stock' : 'From ' + o.name) + '</small>' +
-          '<div class="tfields"><label>Price<input type="number" min="0" data-f="price" aria-label="Flash price" value="' + p.price + '"></label><label>Stock<input type="number" min="0" data-f="stock" value="' + p.stock + '"></label></div>' +
+          '<div class="tfields">' + (isC(p) ? '<label>Price<input type="text" disabled value="Contact seller" aria-label="Price"></label>' : '<label>Price<input type="number" min="0" data-f="price" aria-label="Flash price" value="' + p.price + '"></label>') + '<label>Stock<input type="number" min="0" data-f="stock" value="' + p.stock + '"></label></div>' +
           '<div class="ttools"><button type="button" data-l title="Move earlier">←</button><button type="button" data-r title="Move later">→</button><button type="button" data-e title="Edit everything">✎ Edit</button><button type="button" data-x title="Remove from collection">✕</button></div></div>';
       }).join('') : '<div class="empty-ws"><h3>' + (ql ? 'No products match your search' : 'This collection is empty') + '</h3><p class="muted">Use “Add existing products”, “Create new product here” or a quick-fill rule.</p></div>';
       bulkUI();
@@ -893,10 +904,10 @@
       if (act === 'disc' && !(+$('#mdisc').value)) { toast('Enter a discount % first'); return; }
       list.forEach(function (p) {
         if (act === 'remove') { p.collections = (p.collections || []).filter(function (x) { return x !== c.id; }); delete sel[p.id]; }
-        if (act === 'flash-on') { p.flash = true; if (!p.comparePrice) p.comparePrice = Math.round(p.price * 1.3 / 10) * 10; }
+        if (act === 'flash-on' && !isC(p)) { p.flash = true; if (!p.comparePrice) p.comparePrice = Math.round(p.price * 1.3 / 10) * 10; }
         if (act === 'flash-off') p.flash = false;
         if (act === 'origin') p.origin = $('#morig').value;
-        if (act === 'disc') { var pct = Math.min(90, Math.max(1, +$('#mdisc').value)), base = p.comparePrice > p.price ? p.comparePrice : p.price; p.comparePrice = base; p.price = Math.round(base * (1 - pct / 100) / 10) * 10; }
+        if (act === 'disc' && !isC(p)) { var pct = Math.min(90, Math.max(1, +$('#mdisc').value)), base = p.comparePrice > p.price ? p.comparePrice : p.price; p.comparePrice = base; p.price = Math.round(base * (1 - pct / 100) / 10) * 10; }
       });
       commit(list.length + ' product(s) updated'); draw();
     };
@@ -914,7 +925,7 @@
           return (p.collections || []).indexOf(c.id) < 0 && (!cc || p.category === cc) && (!oo || (p.origin || 'local') === oo) && (!qq || p.name.toLowerCase().indexOf(qq) > -1);
         });
         $('#pk').innerHTML = list.length ? list.map(function (p) {
-          return '<label class="pk-item' + (picked[p.id] ? ' on' : '') + '"><input type="checkbox" value="' + p.id + '"' + (picked[p.id] ? ' checked' : '') + '>' + thumb(p) + '<span><b>' + esc(p.name) + '</b><small class="muted">' + money(p.price) + '</small></span></label>';
+          return '<label class="pk-item' + (picked[p.id] ? ' on' : '') + '"><input type="checkbox" value="' + p.id + '"' + (picked[p.id] ? ' checked' : '') + '>' + thumb(p) + '<span><b>' + esc(p.name) + '</b><small class="muted">' + pmoney(p) + '</small></span></label>';
         }).join('') : '<p class="muted">Every matching product is already in this collection.</p>';
       }
       ['#pk-q', '#pk-c', '#pk-o'].forEach(function (id) { $(id).oninput = $(id).onchange = drawPick; });
@@ -2369,8 +2380,8 @@
             '(Only fills in sales without a cost; it never changes a cost that was already recorded.)</span></label>' : '<p class="muted">You can see cost prices but only the owner can change them.</p>') +
           '<input id="cQ" placeholder="Search products…" style="margin-top:10px;max-width:320px"></div>' +
           '<div class="panel" style="padding:0"><div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>Product</th><th>Selling price</th><th>Cost price (Rs.)</th><th>Profit per item</th><th></th></tr></thead><tbody id="cRows">' + list.map(function (p) {
-            var margin = p.cost === null || p.cost === undefined ? '—' : profitCell(Math.round((p.price - p.cost) * 100) / 100) + (p.price ? ' <small class="muted">(' + Math.round((p.price - p.cost) / p.price * 1000) / 10 + '%)</small>' : '');
-            return '<tr data-name="' + esc(p.name.toLowerCase()) + '"><td>' + esc(p.name) + (p.status !== 'active' ? ' <span class="tag">' + esc(p.status) + '</span>' : '') + '</td><td>' + rsx(p.price) + '</td>' +
+            var margin = p.cost === null || p.cost === undefined || p.price === null || p.price === undefined ? '—' : profitCell(Math.round((p.price - p.cost) * 100) / 100) + (p.price ? ' <small class="muted">(' + Math.round((p.price - p.cost) / p.price * 1000) / 10 + '%)</small>' : '');
+            return '<tr data-name="' + esc(p.name.toLowerCase()) + '"><td>' + esc(p.name) + (p.status !== 'active' ? ' <span class="tag">' + esc(p.status) + '</span>' : '') + '</td><td>' + (p.price === null || p.price === undefined ? '<span class="muted">Contact seller</span>' : rsx(p.price)) + '</td>' +
               '<td>' + (edit ? '<input type="number" min="0" step="0.01" max="10000000" inputmode="decimal" style="width:130px" data-cost="' + esc(p.slug) + '" value="' + (p.cost === null || p.cost === undefined ? '' : p.cost) + '" placeholder="not set">' : rsx(p.cost)) + '</td>' +
               '<td>' + margin + '</td><td>' + (edit ? '<button class="btn sm" data-save="' + esc(p.slug) + '">Save</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
         if ($('#cPast')) $('#cPast').onchange = function (e) { rp.past = e.target.checked; };
