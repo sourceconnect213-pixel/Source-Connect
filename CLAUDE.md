@@ -48,6 +48,10 @@ no console errors on the shop or the admin login (the logged-in Orders screens w
 "Contact seller" products (1 Dec 2026): migration `20261201000001_contact_seller` applied to the live DB. Admin product form has a
 "Contact seller" switch (price optional); the shop shows "Contact seller" + WhatsApp / call instead of the price and cart, and the
 server refuses them in quotes and checkout. Tests: `supabase/tests/contact-seller.test.ts`, E2E section 6g.
+Phone fix (1 Dec 2026): the WhatsApp / Call buttons of a contact-seller product wrap on a phone (`.buy-row.ask`); E2E checks 390px.
+Ad videos (1 Dec 2026): English + Sinhala 9:16 ads made from the real product photos, voiceover and music from ElevenLabs
+(voices "Laurel" EN and "Achin - Sri Lanka" SI, model eleven_v4; spell phone numbers as words or they are read as amounts).
+Higgsfield had only 1.32 credits (a video needs 5+), so it was not used.
 Local test note: in a fresh container run `npm ci` in `supabase/tests`, `e2e` and `vps/worker` first; the E2E only passes after
 vitest (as `run-tests.sh` does), not straight after a bare `db reset`.
 
