@@ -327,6 +327,10 @@ await askP.goto(withSb('#p/' + askSlug)); await askP.waitForSelector('#askSeller
 const ask_kpdp = await askP.evaluate(() => ({ now: document.querySelector('.price-box .now').textContent, href: document.querySelector('#askSeller').href, cart: !!document.querySelector('#addCart, #buyNow'), qty: !!document.querySelector('#qv') }));
 check('product page: no price, no cart buttons, a WhatsApp link that names the product', ask_kpdp.now === 'Contact seller' && !ask_kpdp.cart && !ask_kpdp.qty && decodeURIComponent(ask_kpdp.href).includes('E2E Ask Price Sofa'), JSON.stringify(ask_kpdp));
 await askP.screenshot({ path: OUT + '/sb-contact-seller.jpg', type: 'jpeg', quality: 70 });
+await askP.setViewportSize({ width: 390, height: 844 }); await askP.waitForTimeout(400);
+const ask_phone = await askP.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, out: [...document.querySelectorAll('.buy-row > *')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length }));
+check('phone: the WhatsApp and Call buttons stay on screen (no sideways scrolling)', ask_phone.sw <= 1 && ask_phone.out === 0, JSON.stringify(ask_phone));
+await askP.setViewportSize({ width: 1366, height: 860 });
 const ask_kadd = await askP.evaluate(id => { SCG.saveCart([{ id, size: '', qty: 1, sel: true }]); return SCG.getCart().length; }, askSlug);
 await askP.goto(withSb('#cart')); await askP.waitForTimeout(1500);
 check('an old cart line for it is not shown or charged', ask_kadd === 1 && !(await askP.$(`.cart-row:has-text("E2E Ask Price Sofa")`)));

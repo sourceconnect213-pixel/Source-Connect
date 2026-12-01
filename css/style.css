@@ -864,3 +864,6 @@ img.ia.ia-in { animation: iaIn .75s cubic-bezier(.22, 1, .36, 1) backwards; }
 .add-mini .ask-btn:hover { background: #1a8f4c; color: #fff; }
 .price-box.ask .now { color: var(--navy); font-size: 24px; }
 .buy-row a.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+/* WhatsApp + Call buttons wrap on a phone instead of running off the screen */
+.buy-row.ask { flex-wrap: wrap; }
+.buy-row.ask a.btn { flex: 1 1 220px; min-width: 0; }
