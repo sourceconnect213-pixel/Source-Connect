@@ -318,7 +318,7 @@ await ap.goto(SITE + '/admin/#products'); await ap.waitForSelector('#ptb tr', { 
 check('the products list shows "Contact seller" instead of a price box', /Contact seller/.test(await ap.textContent(`#ptb tr[data-id="${askSlug}"]`)) && !(await ap.$(`#ptb tr[data-id="${askSlug}"] [data-f=price]`)));
 await ap.click(`#ptb tr[data-id="${askSlug}"] [data-edit]`); await ap.waitForSelector('#pform', { timeout: 10000 });
 check('editing it again shows "Contact seller" switched on', await ap.$eval('#pform [name=contactSeller]', e => e.checked));
-await ap.click('#modal [data-close]');
+await ap.click('#pform button[data-close]'); await ap.waitForTimeout(300);
 const askC = await ctx(); const askP = await page(askC, 'shop-contact-seller');
 await askP.goto(withSb('#search/E2E Ask Price')); await askP.waitForSelector(`.card[data-id="${askSlug}"]`, { timeout: 20000 }); await askP.waitForTimeout(500);
 const ask_kcard = await askP.$eval(`.card[data-id="${askSlug}"]`, c => ({ price: c.querySelector('.price').textContent, ask: c.querySelector('.ask-btn')?.getAttribute('href') || '', add: !!c.querySelector('[data-add]') }));
