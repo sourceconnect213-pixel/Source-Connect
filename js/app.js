@@ -70,7 +70,7 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
   /* "Contact seller" products: no price, a WhatsApp / call button instead of the cart */
   var isContact = function (p) { return SCG.isContact(p); };
   function contactURL(p, size) {
-    var s = db.settings, msg = 'Hi Source Connect Global, I would like the price of: ' + p.name + (size ? ' (size ' + size + ')' : '') + ' ' + location.href.split('#')[0] + '#p/' + p.id;
+    var s = db.settings, msg = 'Hi Source Connect Global, I would like the price of: ' + p.name + (size ? ' (size ' + size + ')' : '') + ' ' + location.origin + location.pathname + '#p/' + p.id;
     return s.whatsapp ? 'https://wa.me/' + String(s.whatsapp).replace(/\D/g, '') + '?text=' + encodeURIComponent(msg) : (s.phone ? 'tel:' + String(s.phone).replace(/[^\d+]/g, '') : '#');
   }
   function priceText(p) { return isContact(p) ? 'Contact seller' : money(p.price); }

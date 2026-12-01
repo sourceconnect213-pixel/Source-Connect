@@ -42,11 +42,16 @@ Done and live on the backend:
 - Edge Function `admin-staff` v15 (adds `customer-delete`).
 - Bank details set in the live DB.
 
+Deployed and checked on 1 Dec 2026: website files live == repository, `/robots.txt` and `/sitemap.xml` serve the real files,
+no console errors on the shop or the admin login (the logged-in Orders screens were not checked from a session).
+
+"Contact seller" products (1 Dec 2026): migration `20261201000001_contact_seller` applied to the live DB. Admin product form has a
+"Contact seller" switch (price optional); the shop shows "Contact seller" + WhatsApp / call instead of the price and cart, and the
+server refuses them in quotes and checkout. Tests: `supabase/tests/contact-seller.test.ts`, E2E section 6g.
+Local test note: in a fresh container run `npm ci` in `supabase/tests`, `e2e` and `vps/worker` first; the E2E only passes after
+vitest (as `run-tests.sh` does), not straight after a bare `db reset`.
+
 **Still to do:**
-1. Deploy the website files (commit `23a306c` was pushed with `[skip ci]` so the UI would not go live before the DB change).
-   Run the "Supabase hybrid" workflow on branch `claude/supabase-vps7-hybrid` (Actions → Run workflow), or push a commit.
-   Then check live: Orders opens on "New orders" with a count, Accept, item photos, customer → orders, two-step delete,
-   `/robots.txt` and `/sitemap.xml` serve the real files, no console errors.
 2. Google Search Console: owner adds Domain property `sourceconnectglobal.com` (Cloudflare auto-verify or a TXT record), then submits `sitemap.xml`.
 3. Trustpilot: owner creates a free business account for `sourceconnectglobal.com`; footer link "Review us on Trustpilot" points to
    `https://www.trustpilot.com/evaluate/sourceconnectglobal.com` (not yet checked from a session — trustpilot.com was unreachable).
