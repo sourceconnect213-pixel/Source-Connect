@@ -52,6 +52,10 @@ Phone fix (1 Dec 2026): the WhatsApp / Call buttons of a contact-seller product 
 Ad videos (1 Dec 2026): English + Sinhala 9:16 ads made from the real product photos, voiceover and music from ElevenLabs
 (voices "Laurel" EN and "Achin - Sri Lanka" SI, model eleven_v4; spell phone numbers as words or they are read as amounts).
 Higgsfield had only 1.32 credits (a video needs 5+), so it was not used.
+Site images (9 Dec 2026): `assets/site/cat-<slug>.webp` (12 categories) and `col-<slug>.webp` (7 collections), product-only
+studio pictures on transparent backgrounds made with ElevenLabs (Seedream 5.5, 1:1, 1K, transparent), trimmed to 640 px WebP.
+The live categories / collections and the card banners Factory Prices, Winter Drop, Time to Shine point to them (image_url).
+Product photos are never AI-made: they stay the owner's real photos.
 Local test note: in a fresh container run `npm ci` in `supabase/tests`, `e2e` and `vps/worker` first; the E2E only passes after
 vitest (as `run-tests.sh` does), not straight after a bare `db reset`.
 
