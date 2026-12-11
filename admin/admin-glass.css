@@ -424,3 +424,11 @@ tbody tr td:first-child { box-shadow: inset 0 0 0 transparent; transition: box-s
 #ds2 .btn.danger:disabled, #ds2 .btn.danger:disabled:hover { background: rgba(255, 255, 255, .55); color: #8a91a3; border-color: rgba(11, 42, 111, .14); box-shadow: none; cursor: not-allowed; transform: none; }
 /* very long names (no spaces) wrap inside the pop-up title instead of running past its edge */
 #modalTitle { overflow-wrap: anywhere; min-width: 0; }
+
+/* sign-in: pause / play the moving vehicles */
+.login-fx-toggle { position: absolute; left: 14px; bottom: 14px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid rgba(11, 42, 111, .18); background: rgba(255, 255, 255, .72); color: #0b2a6f; cursor: pointer;
+  box-shadow: 0 8px 18px -10px rgba(11, 42, 111, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.login-fx-toggle:hover { background: #fff; }
+.login-fx-toggle:focus-visible { outline: 3px solid #d7141a; outline-offset: 2px; }
+.login-fx-toggle svg { width: 18px; height: 18px; fill: currentColor; stroke: none; }

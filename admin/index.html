@@ -21,11 +21,11 @@
     <div class="login-fx" aria-hidden="true">
       <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
-        <defs stroke="none">
-          <g id="v-plane"><path fill="#0b2a6f" d="M-24 -2.5 C-14 -4 12 -4.5 20 -3 C26 -2 27 2 20 3 C12 4.5 -14 4 -24 2.5 Z"/><path fill="#0b2a6f" d="M-3 -2 L-12 -17 L-6 -17 L8 -2 Z M-3 2 L-12 17 L-6 17 L8 2 Z"/><path fill="#d7141a" d="M-24 -2 L-29 -11 L-24 -11 L-17 -2 Z"/><path fill="#bfe0ff" d="M15 -2.2 L20.5 -2 L21.5 0 L15 0 Z"/></g>
-          <g id="v-truck"><rect fill="#d7141a" x="-22" y="-12" width="28" height="18" rx="2"/><rect fill="#fffaf1" x="-18" y="-8" width="10" height="2.4" rx="1"/><path fill="#0b2a6f" d="M7 -7 H15 L21 0 V6 H7 Z"/><path fill="#bfe0ff" d="M10 -5 H14.5 L18 -0.5 H10 Z"/><circle fill="#1b1f2a" stroke="#fffaf1" stroke-width="1.6" cx="-14" cy="7" r="4"/><circle fill="#1b1f2a" stroke="#fffaf1" stroke-width="1.6" cx="14" cy="7" r="4"/></g>
-          <g id="v-bike"><rect fill="#c9924b" x="-15" y="-13" width="11" height="9" rx="1.6"/><path fill="#0b2a6f" d="M-11 -3 H5 L9 -9 H12 L8 -2 L12 4 H-3 Z"/><circle fill="none" stroke="#1b1f2a" stroke-width="2.4" cx="-10" cy="5" r="4.5"/><circle fill="none" stroke="#1b1f2a" stroke-width="2.4" cx="11" cy="5" r="4.5"/><circle fill="#d7141a" cx="2" cy="-12" r="3"/></g>
-          <g id="v-ship"><path fill="#0b2a6f" d="M-30 -2 H30 L24 9 H-25 Z"/><path fill="#d7141a" d="M-28 3 H27.5 L26 6 H-26.5 Z"/><rect fill="#d7141a" x="-24" y="-10" width="10" height="8"/><rect fill="#c9924b" x="-13" y="-10" width="10" height="8"/><rect fill="#2f6fb8" x="-2" y="-10" width="10" height="8"/><rect fill="#c9924b" x="-13" y="-17" width="10" height="7"/><rect fill="#fffaf1" x="14" y="-17" width="10" height="15" rx="1"/><rect fill="#0b2a6f" x="16" y="-14" width="6" height="2.4"/></g>
+        <defs>
+          <image id="v-plane" href="../assets/site/fx-plane.webp" x="-50" y="-15" width="100" height="30"/>
+          <image id="v-truck" href="../assets/site/fx-truck.webp" x="-32" y="-30" width="64" height="31.5"/>
+          <image id="v-bike" href="../assets/site/fx-bike.webp" x="-20" y="-32" width="40" height="33"/>
+          <image id="v-ship" href="../assets/site/fx-ship.webp" x="-65" y="-43" width="130" height="49.5"/>
         </defs>
         <path id="air1" class="lane air" d="M140 1060 C 280 720, 700 780, 900 -60"/>
         <path id="air2" class="lane air" d="M-80 250 C 300 190, 700 280, 1080 210"/>
@@ -34,16 +34,16 @@
         <path id="sea" class="lane sea" d="M-80 760 C 250 735, 620 785, 1080 745"/>
         <path id="air3" class="lane air" d="M-80 140 C 300 100, 700 170, 1080 120"/>
         <path id="road3" class="lane l2" d="M-80 915 C 300 890, 700 935, 1080 900"/>
-        <g class="vehicle" data-lane="air3" data-dur="12" data-off="4"><use href="#v-plane" transform="scale(1.2)"/></g>
-        <g class="vehicle" data-lane="road3" data-dur="14" data-off="6"><use href="#v-truck" transform="scale(1.2)"/></g>
-        <g class="vehicle" data-lane="road3" data-dur="14" data-off="13"><use href="#v-bike" transform="scale(1.25)"/></g>
-        <g class="vehicle" data-lane="air1" data-dur="13"><use href="#v-plane" transform="scale(1.3)"/></g>
-        <g class="vehicle" data-lane="air2" data-dur="17" data-off="8"><use href="#v-plane" transform="scale(1.05)"/></g>
-        <g class="vehicle" data-lane="road1" data-dur="19" data-off="3"><use href="#v-truck" transform="scale(1.25)"/></g>
-        <g class="vehicle" data-lane="road1" data-dur="19" data-off="12.5"><use href="#v-truck" transform="scale(1.1)"/></g>
-        <g class="vehicle" data-lane="road2" data-dur="15" data-off="6"><use href="#v-bike" transform="scale(1.3)"/></g>
-        <g class="vehicle" data-lane="road2" data-dur="15" data-off="13"><use href="#v-bike" transform="scale(1.3)"/></g>
-        <g class="vehicle ship" data-lane="sea" data-dur="34" data-off="10"><use href="#v-ship" transform="scale(1.4)"/></g>
+        <g class="vehicle" data-lane="air3" data-dur="12" data-off="4"><use href="#v-plane"/></g>
+        <g class="vehicle" data-lane="road3" data-dur="14" data-off="6"><use href="#v-truck"/></g>
+        <g class="vehicle" data-lane="road3" data-dur="14" data-off="13"><use href="#v-bike"/></g>
+        <g class="vehicle" data-lane="air1" data-dur="13"><use href="#v-plane"/></g>
+        <g class="vehicle" data-lane="air2" data-dur="17" data-off="8"><use href="#v-plane" transform="scale(.8)"/></g>
+        <g class="vehicle" data-lane="road1" data-dur="19" data-off="3"><use href="#v-truck"/></g>
+        <g class="vehicle" data-lane="road1" data-dur="19" data-off="12.5"><use href="#v-truck" transform="scale(.9)"/></g>
+        <g class="vehicle" data-lane="road2" data-dur="15" data-off="6"><use href="#v-bike"/></g>
+        <g class="vehicle" data-lane="road2" data-dur="15" data-off="13"><use href="#v-bike"/></g>
+        <g class="vehicle ship" data-lane="sea" data-dur="34" data-off="10"><use href="#v-ship"/></g>
       </svg>
     </div>
     <form class="login-card" id="loginForm">

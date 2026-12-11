@@ -59,7 +59,9 @@ More site images (11 Dec 2026, same style): country cards use `assets/site/from-
 miniatures, `fromPic()` in `js/app.js`, unknown codes keep only the badge) and the 5 import steps use `assets/site/step-1..5.webp`.
 Admin login background (11 Dec 2026): planes, a cargo ship, delivery trucks and bikes move along the routes (SVG `<defs>` in
 `admin/index.html`, colours as fill attributes because page CSS does not reach `<use>` copies). They are moved by `admin/login-fx.js`
-(requestAnimationFrame along the lane paths; SVG SMIL looked frozen on the owner's phone); with reduced motion they stay parked.
+(requestAnimationFrame along the lane paths; SVG SMIL looked frozen on the owner's phone). The vehicles are realistic side-view pictures
+(`assets/site/fx-plane|ship|truck|bike.webp`, ElevenLabs Seedream 5.5, transparent). With reduced motion (many Windows PCs) they drive
+at half speed, because the owner wants them moving on PC too; a 44px pause / play button (bottom-left, remembered in localStorage) stops them.
 Product photos are never AI-made: they stay the owner's real photos.
 Local test note: in a fresh container run `npm ci` in `supabase/tests`, `e2e` and `vps/worker` first; the E2E only passes after
 vitest (as `run-tests.sh` does), not straight after a bare `db reset`.
