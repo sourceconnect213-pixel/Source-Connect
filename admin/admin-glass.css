@@ -326,7 +326,6 @@ html { -webkit-tap-highlight-color: transparent; }   /* no blue box on tap (Andr
 @keyframes logo-float { 50% { transform: translateY(-6px); box-shadow: 0 16px 28px -14px rgba(11, 42, 111, .45); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-fx .vehicle { display: none; }
   .login-fx .lane, .login-fx .orb, .login-card img, .side nav a.active { animation: none; }
 }
 /* touch screens have no real hover: a row must not stay lit after a tap */

@@ -34,16 +34,16 @@
         <path id="sea" class="lane sea" d="M-80 760 C 250 735, 620 785, 1080 745"/>
         <path id="air3" class="lane air" d="M-80 140 C 300 100, 700 170, 1080 120"/>
         <path id="road3" class="lane l2" d="M-80 915 C 300 890, 700 935, 1080 900"/>
-        <g class="vehicle"><use href="#v-plane" transform="scale(1.2)"/><animateMotion dur="12s" begin="-4s" repeatCount="indefinite" rotate="auto"><mpath href="#air3"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-truck" transform="scale(1.2)"/><animateMotion dur="14s" begin="-6s" repeatCount="indefinite" rotate="auto"><mpath href="#road3"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-bike" transform="scale(1.25)"/><animateMotion dur="14s" begin="-13s" repeatCount="indefinite" rotate="auto"><mpath href="#road3"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-plane" transform="scale(1.3)"/><animateMotion dur="13s" repeatCount="indefinite" rotate="auto"><mpath href="#air1"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-plane" transform="scale(1.05)"/><animateMotion dur="17s" begin="-8s" repeatCount="indefinite" rotate="auto"><mpath href="#air2"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-truck" transform="scale(1.25)"/><animateMotion dur="19s" begin="-3s" repeatCount="indefinite" rotate="auto"><mpath href="#road1"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-truck" transform="scale(1.1)"/><animateMotion dur="19s" begin="-12.5s" repeatCount="indefinite" rotate="auto"><mpath href="#road1"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-bike" transform="scale(1.3)"/><animateMotion dur="15s" begin="-6s" repeatCount="indefinite" rotate="auto"><mpath href="#road2"/></animateMotion></g>
-        <g class="vehicle"><use href="#v-bike" transform="scale(1.3)"/><animateMotion dur="15s" begin="-13s" repeatCount="indefinite" rotate="auto"><mpath href="#road2"/></animateMotion></g>
-        <g class="vehicle ship"><use href="#v-ship" transform="scale(1.4)"/><animateMotion dur="34s" begin="-10s" repeatCount="indefinite" rotate="auto"><mpath href="#sea"/></animateMotion></g>
+        <g class="vehicle" data-lane="air3" data-dur="12" data-off="4"><use href="#v-plane" transform="scale(1.2)"/></g>
+        <g class="vehicle" data-lane="road3" data-dur="14" data-off="6"><use href="#v-truck" transform="scale(1.2)"/></g>
+        <g class="vehicle" data-lane="road3" data-dur="14" data-off="13"><use href="#v-bike" transform="scale(1.25)"/></g>
+        <g class="vehicle" data-lane="air1" data-dur="13"><use href="#v-plane" transform="scale(1.3)"/></g>
+        <g class="vehicle" data-lane="air2" data-dur="17" data-off="8"><use href="#v-plane" transform="scale(1.05)"/></g>
+        <g class="vehicle" data-lane="road1" data-dur="19" data-off="3"><use href="#v-truck" transform="scale(1.25)"/></g>
+        <g class="vehicle" data-lane="road1" data-dur="19" data-off="12.5"><use href="#v-truck" transform="scale(1.1)"/></g>
+        <g class="vehicle" data-lane="road2" data-dur="15" data-off="6"><use href="#v-bike" transform="scale(1.3)"/></g>
+        <g class="vehicle" data-lane="road2" data-dur="15" data-off="13"><use href="#v-bike" transform="scale(1.3)"/></g>
+        <g class="vehicle ship" data-lane="sea" data-dur="34" data-off="10"><use href="#v-ship" transform="scale(1.4)"/></g>
       </svg>
     </div>
     <form class="login-card" id="loginForm">
@@ -147,5 +147,6 @@
   <script src="admin-side.js"></script>
   <script src="../js/fx.js"></script>
   <script src="../js/pw-toggle.js"></script>
+  <script src="login-fx.js"></script>
 </body>
 </html>
