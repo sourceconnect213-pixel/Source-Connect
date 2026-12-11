@@ -43,6 +43,9 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
     return o.local ? '<span class="origin local">' + I.truck + 'Ships from Colombo</span>' : '<span class="origin">' + I.plane + esc(o.label) + '</span>';
   }
   function codeBadge(code) { return '<span class="cc">' + esc(code || '') + '</span>'; }
+  // a small landmark picture for the countries we import from (assets/site/from-<code>.webp); other codes keep only the badge
+  var FROM_PICS = { CN: 1, US: 1, AU: 1, GB: 1, AE: 1, JP: 1, LK: 1 };
+  function fromPic(code) { var c = String(code || '').toUpperCase(); return FROM_PICS[c] ? '<img class="cpic" src="assets/site/from-' + c.toLowerCase() + '.webp" alt="" loading="lazy" decoding="async">' : ''; }
   /** Bank transfer is offered only once the owner has entered real bank details (the sample account number is not real). */
   function bankReady() { var s = db.settings; return !!s.payBank && !/0000000000/.test(s.bankDetails || ''); }
   function activeOrigins() { return SCG.origins().filter(function (o) { return o.on; }); }
@@ -282,9 +285,9 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
         return '<section class="sec" data-ed="origins"><div class="sec-head"><h2>' + esc(sec.title || 'Shop by Country') + '</h2><a class="more" href="#china-direct">How importing works</a></div><div class="countries">' +
           list.map(function (o) {
             var n = db.products.filter(function (p) { return p.origin === o.id; }).length;
-            return '<a class="country" href="#from/' + o.id + '">' + codeBadge(o.code) + '<b>' + esc(o.name) + '</b><small>' + (n ? n + (n === 1 ? ' product · ' : ' products · ') : '') + esc(o.days) + ' days</small></a>';
+            return '<a class="country" href="#from/' + o.id + '">' + fromPic(o.code) + codeBadge(o.code) + '<b>' + esc(o.name) + '</b><small>' + (n ? n + (n === 1 ? ' product · ' : ' products · ') : '') + esc(o.days) + ' days</small></a>';
           }).join('') +
-          '<a class="country local" href="#from/local">' + codeBadge('LK') + '<b>Colombo stock</b><small>' + (function (n) { return n ? n + (n === 1 ? ' product · ' : ' products · ') : ''; })(db.products.filter(function (p) { return !p.origin || p.origin === 'local'; }).length) + esc(s.localDays) + ' days</small></a></div></section>';
+          '<a class="country local" href="#from/local">' + fromPic('LK') + codeBadge('LK') + '<b>Colombo stock</b><small>' + (function (n) { return n ? n + (n === 1 ? ' product · ' : ' products · ') : ''; })(db.products.filter(function (p) { return !p.origin || p.origin === 'local'; }).length) + esc(s.localDays) + ' days</small></a></div></section>';
       },
       electronics: function (sec) { return rail(sec.title || 'Electronics', '#col/electronics', db.products.filter(function (p) { return (p.collections || []).indexOf('electronics') > -1; }).sort(function (a, b) { return b.sold - a.sold; }).slice(0, 12), 'data-ed="collection" data-id="electronics"'); },
       collections: function () {
@@ -1235,8 +1238,8 @@ SCG.whenReady(function () {   // waits for the server's catalogue in API mode (i
     var steps = (db.settings.chinaSteps || []).map(function (x) { return [esc(x.title), esc(x.text)]; });
     app.innerHTML = '<div class="wrap"><div class="crumbs"><a href="#">Home</a>›<span>How importing works</span></div>' +
       '<div class="cd-hero">' + stageHTML('stage2') + '</div>' +
-      '<section class="sec" data-ed="pages"><div class="sec-head"><h2>From the factory to your door in 5 steps</h2></div><div class="steps">' + steps.map(function (s, i) { return '<div class="panel step reveal" style="animation-delay:' + i * .08 + 's"><div class="n">' + (i + 1) + '</div><h4>' + s[0] + '</h4><p>' + s[1] + '</p></div>'; }).join('') + '</div></section>' +
-      '<section class="sec"><div class="sec-head"><h2>Where we import from</h2></div><div class="countries">' + activeOrigins().map(function (o) { return '<a class="country" href="#from/' + o.id + '">' + codeBadge(o.code) + '<b>' + esc(o.name) + '</b><small>' + esc(o.days) + ' days to Sri Lanka</small></a>'; }).join('') + '</div></section>' +
+      '<section class="sec" data-ed="pages"><div class="sec-head"><h2>From the factory to your door in 5 steps</h2></div><div class="steps">' + steps.map(function (s, i) { return '<div class="panel step reveal" style="animation-delay:' + i * .08 + 's">' + (i < 5 ? '<img class="spic" src="assets/site/step-' + (i + 1) + '.webp" alt="" loading="lazy" decoding="async">' : '') + '<div class="n">' + (i + 1) + '</div><h4>' + s[0] + '</h4><p>' + s[1] + '</p></div>'; }).join('') + '</div></section>' +
+      '<section class="sec"><div class="sec-head"><h2>Where we import from</h2></div><div class="countries">' + activeOrigins().map(function (o) { return '<a class="country" href="#from/' + o.id + '">' + fromPic(o.code) + codeBadge(o.code) + '<b>' + esc(o.name) + '</b><small>' + esc(o.days) + ' days to Sri Lanka</small></a>'; }).join('') + '</div></section>' +
       faq() + rail('Shop Global Imports', '#col/global-imports', db.products.filter(function (p) { return p.origin && p.origin !== 'local'; }).slice(0, 12)) + '</div>';
     $('.cd-hero .stage').style.minHeight = '480px';
     mountGlobe('stage2');

@@ -55,6 +55,10 @@ Higgsfield had only 1.32 credits (a video needs 5+), so it was not used.
 Site images (9 Dec 2026): `assets/site/cat-<slug>.webp` (12 categories) and `col-<slug>.webp` (7 collections), product-only
 studio pictures on transparent backgrounds made with ElevenLabs (Seedream 5.5, 1:1, 1K, transparent), trimmed to 640 px WebP.
 The live categories / collections and the card banners Factory Prices, Winter Drop, Time to Shine point to them (image_url).
+More site images (11 Dec 2026, same style): country cards use `assets/site/from-<code>.webp` (cn, us, au, gb, ae, jp, lk; landmark
+miniatures, `fromPic()` in `js/app.js`, unknown codes keep only the badge) and the 5 import steps use `assets/site/step-1..5.webp`.
+Admin login background (11 Dec 2026): planes, a cargo ship, delivery trucks and bikes move along the routes (SVG `<defs>` in
+`admin/index.html`, colours as fill attributes because page CSS does not reach `<use>` copies); hidden with reduced motion.
 Product photos are never AI-made: they stay the owner's real photos.
 Local test note: in a fresh container run `npm ci` in `supabase/tests`, `e2e` and `vps/worker` first; the E2E only passes after
 vitest (as `run-tests.sh` does), not straight after a bare `db reset`.

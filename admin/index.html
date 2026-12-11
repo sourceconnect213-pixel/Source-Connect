@@ -17,16 +17,33 @@
   <!-- Login -->
   <div class="login" id="login">
     <div class="login-bg"></div>
-    <!-- motion behind the sign-in card: shipping lanes with parcels moving along them, and soft glass lights -->
+    <!-- motion behind the sign-in card: planes, a cargo ship, delivery trucks and bikes moving along their routes, and soft glass lights -->
     <div class="login-fx" aria-hidden="true">
       <span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span>
       <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
-        <path id="lane1" class="lane" d="M-60 830 C 240 600, 540 660, 1060 250"/>
-        <path id="lane2" class="lane l2" d="M-60 280 C 300 430, 640 170, 1060 540"/>
-        <path id="lane3" class="lane l3" d="M140 1060 C 280 720, 700 780, 900 -60"/>
-        <g class="parcel"><rect x="-7" y="-6" width="14" height="12" rx="2.5"/><animateMotion dur="11s" repeatCount="indefinite" rotate="auto"><mpath href="#lane1"/></animateMotion></g>
-        <g class="parcel p2"><rect x="-6" y="-5" width="12" height="10" rx="2"/><animateMotion dur="14s" begin="-5s" repeatCount="indefinite" rotate="auto"><mpath href="#lane2"/></animateMotion></g>
-        <g class="parcel p3"><rect x="-6" y="-5" width="12" height="10" rx="2"/><animateMotion dur="16s" begin="-9s" repeatCount="indefinite" rotate="auto"><mpath href="#lane3"/></animateMotion></g>
+        <defs stroke="none">
+          <g id="v-plane"><path fill="#0b2a6f" d="M-24 -2.5 C-14 -4 12 -4.5 20 -3 C26 -2 27 2 20 3 C12 4.5 -14 4 -24 2.5 Z"/><path fill="#0b2a6f" d="M-3 -2 L-12 -17 L-6 -17 L8 -2 Z M-3 2 L-12 17 L-6 17 L8 2 Z"/><path fill="#d7141a" d="M-24 -2 L-29 -11 L-24 -11 L-17 -2 Z"/><path fill="#bfe0ff" d="M15 -2.2 L20.5 -2 L21.5 0 L15 0 Z"/></g>
+          <g id="v-truck"><rect fill="#d7141a" x="-22" y="-12" width="28" height="18" rx="2"/><rect fill="#fffaf1" x="-18" y="-8" width="10" height="2.4" rx="1"/><path fill="#0b2a6f" d="M7 -7 H15 L21 0 V6 H7 Z"/><path fill="#bfe0ff" d="M10 -5 H14.5 L18 -0.5 H10 Z"/><circle fill="#1b1f2a" stroke="#fffaf1" stroke-width="1.6" cx="-14" cy="7" r="4"/><circle fill="#1b1f2a" stroke="#fffaf1" stroke-width="1.6" cx="14" cy="7" r="4"/></g>
+          <g id="v-bike"><rect fill="#c9924b" x="-15" y="-13" width="11" height="9" rx="1.6"/><path fill="#0b2a6f" d="M-11 -3 H5 L9 -9 H12 L8 -2 L12 4 H-3 Z"/><circle fill="none" stroke="#1b1f2a" stroke-width="2.4" cx="-10" cy="5" r="4.5"/><circle fill="none" stroke="#1b1f2a" stroke-width="2.4" cx="11" cy="5" r="4.5"/><circle fill="#d7141a" cx="2" cy="-12" r="3"/></g>
+          <g id="v-ship"><path fill="#0b2a6f" d="M-30 -2 H30 L24 9 H-25 Z"/><path fill="#d7141a" d="M-28 3 H27.5 L26 6 H-26.5 Z"/><rect fill="#d7141a" x="-24" y="-10" width="10" height="8"/><rect fill="#c9924b" x="-13" y="-10" width="10" height="8"/><rect fill="#2f6fb8" x="-2" y="-10" width="10" height="8"/><rect fill="#c9924b" x="-13" y="-17" width="10" height="7"/><rect fill="#fffaf1" x="14" y="-17" width="10" height="15" rx="1"/><rect fill="#0b2a6f" x="16" y="-14" width="6" height="2.4"/></g>
+        </defs>
+        <path id="air1" class="lane air" d="M140 1060 C 280 720, 700 780, 900 -60"/>
+        <path id="air2" class="lane air" d="M-80 250 C 300 190, 700 280, 1080 210"/>
+        <path id="road1" class="lane l2" d="M-60 690 C 260 590, 620 650, 1060 520"/>
+        <path id="road2" class="lane l3" d="M-60 330 C 300 440, 640 280, 1060 460"/>
+        <path id="sea" class="lane sea" d="M-80 760 C 250 735, 620 785, 1080 745"/>
+        <path id="air3" class="lane air" d="M-80 140 C 300 100, 700 170, 1080 120"/>
+        <path id="road3" class="lane l2" d="M-80 915 C 300 890, 700 935, 1080 900"/>
+        <g class="vehicle"><use href="#v-plane" transform="scale(1.2)"/><animateMotion dur="12s" begin="-4s" repeatCount="indefinite" rotate="auto"><mpath href="#air3"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-truck" transform="scale(1.2)"/><animateMotion dur="14s" begin="-6s" repeatCount="indefinite" rotate="auto"><mpath href="#road3"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-bike" transform="scale(1.25)"/><animateMotion dur="14s" begin="-13s" repeatCount="indefinite" rotate="auto"><mpath href="#road3"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-plane" transform="scale(1.3)"/><animateMotion dur="13s" repeatCount="indefinite" rotate="auto"><mpath href="#air1"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-plane" transform="scale(1.05)"/><animateMotion dur="17s" begin="-8s" repeatCount="indefinite" rotate="auto"><mpath href="#air2"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-truck" transform="scale(1.25)"/><animateMotion dur="19s" begin="-3s" repeatCount="indefinite" rotate="auto"><mpath href="#road1"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-truck" transform="scale(1.1)"/><animateMotion dur="19s" begin="-12.5s" repeatCount="indefinite" rotate="auto"><mpath href="#road1"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-bike" transform="scale(1.3)"/><animateMotion dur="15s" begin="-6s" repeatCount="indefinite" rotate="auto"><mpath href="#road2"/></animateMotion></g>
+        <g class="vehicle"><use href="#v-bike" transform="scale(1.3)"/><animateMotion dur="15s" begin="-13s" repeatCount="indefinite" rotate="auto"><mpath href="#road2"/></animateMotion></g>
+        <g class="vehicle ship"><use href="#v-ship" transform="scale(1.4)"/><animateMotion dur="34s" begin="-10s" repeatCount="indefinite" rotate="auto"><mpath href="#sea"/></animateMotion></g>
       </svg>
     </div>
     <form class="login-card" id="loginForm">

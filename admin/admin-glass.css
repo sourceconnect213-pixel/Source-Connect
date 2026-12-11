@@ -306,15 +306,16 @@ html { -webkit-tap-highlight-color: transparent; }   /* no blue box on tap (Andr
 .side nav a.active { animation: tab-in .32s var(--ease); }
 @keyframes tab-in { from { transform: translateX(-8px); opacity: .55; } }
 
-/* sign-in: shipping lanes with parcels moving along them, soft lights drifting, the logo floating */
+/* sign-in: planes, a cargo ship, delivery trucks and bikes moving along their routes, soft lights drifting, the logo floating */
 .login-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .login-fx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .login-fx .lane { fill: none; stroke: rgba(11, 42, 111, .30); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 2 12; animation: lane-flow 7s linear infinite; }
-.login-fx .l2 { stroke: rgba(215, 20, 26, .26); animation-duration: 9s; }
-.login-fx .l3 { stroke: rgba(161, 98, 7, .28); animation-duration: 11s; }
+.login-fx .air { stroke: rgba(11, 42, 111, .22); stroke-dasharray: 1 9; animation-duration: 10s; }
+.login-fx .l2 { stroke: rgba(215, 20, 26, .26); stroke-width: 3; stroke-dasharray: 14 12; animation-duration: 9s; }
+.login-fx .l3 { stroke: rgba(161, 98, 7, .30); stroke-width: 3; stroke-dasharray: 14 12; animation-duration: 11s; }
+.login-fx .sea { stroke: rgba(30, 94, 170, .30); stroke-width: 6; stroke-dasharray: 26 14; animation-duration: 16s; }
 @keyframes lane-flow { to { stroke-dashoffset: -280; } }
-.login-fx .parcel rect { fill: #c9924b; stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 3px 4px rgba(74, 52, 20, .35)); }
-.login-fx .p2 rect { fill: #d7141a; } .login-fx .p3 rect { fill: #0b2a6f; }
+.login-fx .vehicle { stroke: none; filter: drop-shadow(0 3px 3px rgba(11, 42, 111, .28)); }
 .login-fx .orb { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .6; animation: orb-drift 18s ease-in-out infinite alternate; }
 .login-fx .o1 { width: 380px; height: 380px; left: -90px; top: -70px; background: rgba(11, 42, 111, .38); }
 .login-fx .o2 { width: 340px; height: 340px; right: -80px; bottom: -60px; background: rgba(215, 20, 26, .28); animation-duration: 22s; animation-delay: -6s; }
@@ -325,7 +326,7 @@ html { -webkit-tap-highlight-color: transparent; }   /* no blue box on tap (Andr
 @keyframes logo-float { 50% { transform: translateY(-6px); box-shadow: 0 16px 28px -14px rgba(11, 42, 111, .45); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-fx .parcel { display: none; }
+  .login-fx .vehicle { display: none; }
   .login-fx .lane, .login-fx .orb, .login-card img, .side nav a.active { animation: none; }
 }
 /* touch screens have no real hover: a row must not stay lit after a tap */
