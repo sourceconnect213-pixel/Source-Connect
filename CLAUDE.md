@@ -68,7 +68,8 @@ vitest (as `run-tests.sh` does), not straight after a bare `db reset`.
 
 **Still to do:**
 2. Google Search Console: the HTML-file verification `google14ad7712a7221b6e.html` is live at the site root (13 Dec 2026, served with 200
-   via `deploy/_redirects`; keep it, removing it un-verifies the site). Owner clicks Verify in Search Console, then submits `sitemap.xml`.
+   via `deploy/_redirects`; keep it, removing it un-verifies the site). Verified; `sitemap.xml` submitted 13 Dec 2026
+   (first showed "Couldn't fetch", but URL Inspection live test of the sitemap said "URL is available to Google": wait for Google to re-read).
 3. Trustpilot: owner creates a free business account for `sourceconnectglobal.com`; footer link "Review us on Trustpilot" points to
    `https://www.trustpilot.com/evaluate/sourceconnectglobal.com` (not yet checked from a session — trustpilot.com was unreachable).
 4. Live has 3 old orders (2 delivered, 1 packing); to delete one it must be cancelled first (delivered → needs a refund record).
