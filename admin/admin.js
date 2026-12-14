@@ -2006,6 +2006,33 @@
     var _settings = VIEWS.settings.render;
     VIEWS.settings.render = function (v) {
       _settings(v);
+      // ---- shop open / closed (maintenance mode) ----
+      if (can('settings.write')) {
+        v.insertAdjacentHTML('afterbegin', '<div class="panel" id="mpanel"><h3>Website open / closed</h3>' +
+          '<p class="muted" style="margin-top:0">Close the website for a while (for example while you update stock). Customers then see only a “We’ll be back soon” page with your WhatsApp and phone, and no orders can be placed. You can still use this admin panel.</p>' +
+          '<div id="mstate" role="status" class="muted">Checking…</div>' +
+          '<label class="full" style="display:block;margin-top:10px">Message for customers (optional)<textarea id="mmsg" rows="2" maxlength="300" placeholder="Our online shop is closed for a short while. Please come back a little later."></textarea></label>' +
+          '<div class="form-foot" style="margin-top:10px"><button type="button" class="btn" id="mbtn" disabled>…</button></div></div>');
+        var mOn = false;
+        var showM = function (st) {
+          mOn = !!(st && st.on);
+          $('#mstate').innerHTML = mOn ? '<span class="tag red">CLOSED</span> Customers cannot open the website' + (st.since ? ' (since ' + esc(new Date(st.since).toLocaleString()) + ')' : '') + '.'
+            : '<span class="tag ok">OPEN</span> The website is open for customers.';
+          if (st && typeof st.message === 'string' && document.activeElement !== $('#mmsg')) $('#mmsg').value = st.message;
+          var b = $('#mbtn'); b.disabled = false;
+          b.className = 'btn ' + (mOn ? 'dark' : 'danger');
+          b.textContent = mOn ? 'Open the website again' : 'Close the website';
+        };
+        SCG.api('GET', '/site-status').then(function (r) { showM(r.maintenance); }, function () { $('#mstate').textContent = 'Could not check the website status. Reload the page.'; });
+        $('#mbtn').onclick = function () {
+          var next = !mOn;
+          if (next && !confirm('Close the website now? Customers will not be able to see products or place orders until you open it again.')) return;
+          var b = $('#mbtn'); b.disabled = true;
+          SCG.api('POST', '/admin/maintenance', { on: next, message: $('#mmsg').value.trim() }).then(function (st) {
+            showM(st); toast(next ? 'Website closed for customers' : 'Website is open again');
+          }, function (e) { b.disabled = false; fail(e); });
+        };
+      }
       var d = $('#dform .full[style*="flex-wrap"]');
       if (d) {
         d.insertAdjacentHTML('beforeend', sw('payOnline', !!db.settings.payOnline, 'Card payment (PayHere) at checkout'));

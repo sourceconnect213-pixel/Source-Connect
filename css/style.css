@@ -873,3 +873,22 @@ img.ia.ia-in { animation: iaIn .75s cubic-bezier(.22, 1, .36, 1) backwards; }
 /* WhatsApp + Call buttons wrap on a phone instead of running off the screen */
 .buy-row.ask { flex-wrap: wrap; }
 .buy-row.ask a.btn { flex: 1 1 220px; min-width: 0; }
+
+/* ---------- maintenance mode: the shop is closed, only this page shows (js/api.js closedPage) ---------- */
+html.site-closed body > :not(.closed-page):not(script) { display: none !important; }
+.closed-page { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box;
+  background: radial-gradient(120% 80% at 50% 0%, #fffdf8 0%, #f4efe4 60%, #ece5d6 100%); }
+.closed-card { width: 100%; max-width: 520px; box-sizing: border-box; text-align: center; padding: 36px 24px 30px; border-radius: 22px;
+  background: rgba(255, 255, 255, .78); border: 1px solid rgba(11, 42, 111, .1); box-shadow: 0 30px 60px -30px rgba(11, 42, 111, .35);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.closed-card img { width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 16px; object-fit: cover; }
+.closed-brand { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.closed-card h1 { margin: 8px 0 10px; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; color: var(--navy); }
+.closed-msg { margin: 0 auto 6px; max-width: 42ch; font-size: 15px; color: #3b4660; overflow-wrap: anywhere; }
+.closed-si { margin: 0 auto 20px; max-width: 42ch; font-size: 14px; color: #5b6478; }
+.closed-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.closed-actions .btn { min-height: 44px; flex: 1 1 180px; max-width: 240px; }
+.closed-actions .btn.wa { background: #128c4a; }
+.closed-actions .btn.wa:hover { background: #0e7a40; }
+.closed-mail { margin: 16px 0 0; font-size: 13.5px; }
+.closed-mail a { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 12px 4px; }

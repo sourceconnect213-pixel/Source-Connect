@@ -340,6 +340,37 @@ await askP.evaluate(() => SCG.saveCart([]));
 await askC.close();
 sql(`UPDATE app.products SET status = 'archived' WHERE slug = '${askSlug}'`);
 
+// 6h. Maintenance mode: the owner closes the website from Store Settings; customers see only a "back soon" page
+await ap.goto(SITE + '/admin/#settings'); await ap.waitForSelector('#mbtn:not([disabled])', { timeout: 15000 });
+check('Store Settings shows the website as OPEN with a "Close the website" button', /OPEN/.test(await ap.textContent('#mstate')) && (await ap.textContent('#mbtn')) === 'Close the website');
+await ap.fill('#mmsg', 'Stock update today, back at 6 pm.');
+ap.once('dialog', d => d.accept()); await ap.click('#mbtn');
+await ap.waitForFunction(() => /CLOSED/.test(document.querySelector('#mstate').textContent), null, { timeout: 15000 });
+check('closing it is saved in the database with the message', sql(`SELECT (value->>'on') || '|' || (value->>'message') FROM app.site_content WHERE key = 'maintenance'`) === 'true|Stock update today, back at 6 pm.');
+check('the button now says "Open the website again"', (await ap.textContent('#mbtn')) === 'Open the website again');
+await ap.screenshot({ path: OUT + '/sb-admin-maintenance.jpg', type: 'jpeg', quality: 70 });
+const mtC = await ctx(); const mtP = await page(mtC, 'shop-closed');
+await mtP.goto(withSb('#cart')); await mtP.waitForSelector('.closed-page h1', { timeout: 20000 }); await mtP.waitForTimeout(300);
+const mt_view = await mtP.evaluate(() => ({ h1: document.querySelector('.closed-page h1').textContent, msg: document.querySelector('.closed-msg').textContent,
+  wa: document.querySelector('.closed-actions .wa')?.getAttribute('href') || '', tel: document.querySelector('.closed-actions a[href^="tel:"]')?.getAttribute('href') || '',
+  header: getComputedStyle(document.querySelector('#header')).display, app: getComputedStyle(document.querySelector('#app')).display, cards: document.querySelectorAll('.card').length }));
+check('customers see only "We\'ll be back soon" with the message, WhatsApp and Call; the shop is hidden',
+  /back soon/.test(mt_view.h1) && mt_view.msg === 'Stock update today, back at 6 pm.' && /^https:\/\/wa\.me\/\d+$/.test(mt_view.wa) && /^tel:/.test(mt_view.tel) && mt_view.header === 'none' && mt_view.app === 'none' && mt_view.cards === 0, JSON.stringify(mt_view));
+await mtP.screenshot({ path: OUT + '/sb-shop-closed.jpg', type: 'jpeg', quality: 70 });
+await mtP.setViewportSize({ width: 390, height: 844 }); await mtP.waitForTimeout(300);
+const mt_phone = await mtP.evaluate(() => ({ sw: document.documentElement.scrollWidth - innerWidth, out: [...document.querySelectorAll('.closed-card *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.right > innerWidth); }).length,
+  small: [...document.querySelectorAll('.closed-actions a')].filter(a => a.getBoundingClientRect().height < 44).length }));
+check('phone: the closed page fits the screen and its buttons are 44px tall', mt_phone.sw <= 1 && mt_phone.out === 0 && mt_phone.small === 0, JSON.stringify(mt_phone));
+await mtP.screenshot({ path: OUT + '/sb-shop-closed-phone.jpg', type: 'jpeg', quality: 70 });
+const mt_q = await (await fetch(`${SB}/rest/v1/rpc/quote_cart`, { method: 'POST', headers: { apikey: ANON, 'content-type': 'application/json' }, body: JSON.stringify({ p_items: [{ id: 'mens-1', size: 'M', qty: 1 }] }) })).json();
+check('while closed the server refuses cart prices (no checkout possible)', /closed/.test(mt_q.message || ''), JSON.stringify(mt_q).slice(0, 160));
+await ap.click('#mbtn');   // opening again asks nothing
+await ap.waitForFunction(() => /OPEN/.test(document.querySelector('#mstate').textContent), null, { timeout: 15000 });
+await mtP.setViewportSize({ width: 1366, height: 860 });
+await mtP.goto(withSb('')); await mtP.reload(); await mtP.waitForSelector('#app .card', { timeout: 20000 });
+check('after "Open the website again" customers see the shop again', !(await mtP.$('.closed-page')) && (await mtP.$$eval('#app .card', c => c.length)) > 0);
+await mtC.close();
+
 // 7. customer account (Supabase Auth)
 const acc = await ctx(); const cp = await page(acc, 'customer');
 await cp.goto(withSb('#account')); await cp.waitForSelector('#regF', { timeout: 20000 });

@@ -191,6 +191,7 @@
     var x, qs = q(path);
     // ---- storefront ----
     if (path === '/storefront') return rpc('storefront_snapshot', null, null, 30000);
+    if (path === '/site-status') return rpc('site_status', null, null, 15000);
     if (path === '/cart/quote') return rpc('quote_cart', { p_items: body.items, p_coupon: body.coupon || null }, null, 30000);
     if (path === '/orders') return edge('checkout', body, load('customer') ? 'customer' : null, opts.idempotencyKey ? { 'idempotency-key': opts.idempotencyKey } : {});
     if (path === '/orders/track') return edge('track-order', body);
@@ -249,6 +250,7 @@
     if ((x = m(/^\/admin\/collections\/([^/]+)$/, path))) return method === 'DELETE' ? rpc('admin_delete_collection', { p_slug: decodeURIComponent(x[1]) }, 'staff')
       : rpc('admin_save_collection', { p_slug: decodeURIComponent(x[1]), p_data: body }, 'staff');
     if (path === '/admin/settings') return rpc('admin_save_settings', { p_data: body }, 'staff');
+    if (path === '/admin/maintenance') return rpc('admin_set_maintenance', { p_on: !!body.on, p_message: body.message || null }, 'staff');
     if (path === '/admin/banners') return rpc('admin_save_banners', { p_list: body }, 'staff');
     if (path === '/admin/uploads') return uploadImage(body.get('file'));
     // ---- admin orders ----

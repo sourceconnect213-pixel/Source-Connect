@@ -56,6 +56,7 @@
   SCG.customer = null;
   SCG.refresh = function () {
     return api('GET', '/storefront').then(function (d) {
+      SCG.maintenance = d && d.maintenance && d.maintenance.on ? d.maintenance : null;
       var c = SCG.load();
       if (c.placeholder) return SCG.setCache(d);
       ['settings', 'categories', 'collections', 'hero', 'products', 'shops'].forEach(function (k) { c[k] = d[k]; });
@@ -217,8 +218,37 @@
   // email links (confirm / reset) carry a session in the address; a Google sign-in comes back with a one-time code to swap first
   var authBack = SB && !IS_ADMIN ? SB.takeAuthRedirect() : null;
   SCG.ready = IS_ADMIN ? Promise.resolve() : Promise.all([SCG.refresh(), Promise.resolve(authBack).then(function () { return SCG.loadCustomer(); })]);
+  // Maintenance mode (switched in the admin, Store Settings): customers see only a "We'll be back soon" page.
+  // The admin's own preview inside the admin panel still shows the shop so it can be edited while closed.
+  var IN_PREVIEW = /[?&]preview=1/.test(location.search) && global.parent !== global;
+  function closedPage(info) {
+    var s = (SCG.load() || {}).settings || {}, e = SCG.escapeHTML;
+    var wa = String(s.whatsapp || '').replace(/\D/g, ''), tel = String(s.phone || '').replace(/[^\d+]/g, '');
+    document.documentElement.classList.remove('intro-on', 'intro-wait');
+    document.documentElement.classList.add('site-closed');
+    document.title = 'Back soon · ' + (s.brand || 'Source Connect Global');
+    var box = document.createElement('section');
+    box.className = 'closed-page'; box.setAttribute('role', 'main'); box.setAttribute('aria-labelledby', 'closedTitle');
+    box.innerHTML = '<div class="closed-card">' +
+      '<img src="assets/logo-sm.jpg?v=1829ee97" alt="" width="72" height="72">' +
+      '<p class="closed-brand">' + e(s.brand || 'Source Connect Global') + '</p>' +
+      '<h1 id="closedTitle">We\u2019ll be back soon</h1>' +
+      '<p class="closed-msg">' + e(info.message || 'Our online shop is closed for a short while. Please come back a little later. Thank you for waiting.') + '</p>' +
+      '<p class="closed-si" lang="si">වෙබ් අඩවිය තාවකාලිකව වසා ඇත. ටික වේලාවකින් නැවත පැමිණෙන්න.</p>' +
+      '<div class="closed-actions">' +
+        (wa ? '<a class="btn wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp us</a>' : '') +
+        (tel ? '<a class="btn navy" href="tel:' + e(tel) + '">Call ' + e(s.phone) + '</a>' : '') +
+      '</div>' +
+      (s.email ? '<p class="closed-mail"><a href="mailto:' + e(s.email) + '">' + e(s.email) + '</a></p>' : '') +
+      '</div>';
+    document.body.appendChild(box);
+    // check again every minute; reopen by itself when the admin switches the shop back on
+    setInterval(function () {
+      api('GET', '/site-status').then(function (r) { if (!(r && r.maintenance && r.maintenance.on)) location.reload(); }, function () {});
+    }, 60000);
+  }
   SCG.whenReady = function (fn) {
-    SCG.ready.then(fn, function (err) {
+    SCG.ready.then(function () { if (SCG.maintenance && !IN_PREVIEW) return closedPage(SCG.maintenance); fn(); }, function (err) {
       var app = document.getElementById('app');
       // the welcome intro never starts in this case: take its dark cover away, or the visitor would stare at a black screen
       document.documentElement.classList.remove('intro-on', 'intro-wait');
