@@ -1,0 +1,3 @@
+# Google Search Console HTML-file verification: serve the file itself with 200 (Pages would otherwise 308-redirect *.html
+# to the address without .html, and the verifier wants the file at its exact name).
+/google14ad7712a7221b6e.html /google14ad7712a7221b6e 200
