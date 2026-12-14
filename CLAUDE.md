@@ -23,7 +23,7 @@ Online fashion shop (Sri Lanka) with a Seller Center admin. Live: https://source
 
 ## Tests (run before every push)
 - `bash tools/dev/run-tests.sh` — starts the local Supabase stack (`tools/dev/stack-up.sh`, needs Docker), resets the DB,
-  runs vitest (`supabase/tests`, 129 tests) then the browser E2E (`e2e/supabase-e2e.mjs`, 191 checks). The E2E expects a freshly reset DB.
+  runs vitest (`supabase/tests`, 141 tests) then the browser E2E (`e2e/supabase-e2e.mjs`, 208 checks). The E2E expects a freshly reset DB.
 - `node tools/dev/orders_shots.mjs <local anon key> <outDir>` — admin order/customer screens: screenshots + axe (needs `axe-core` installed in `e2e/`).
 - `bash tools/dev/verify-live.sh` — live site files == repository files.
 - Playwright: use the copy in `e2e/node_modules` (Chromium is pre-installed; do not run `playwright install`).
@@ -62,6 +62,11 @@ Admin login background (11 Dec 2026): planes, a cargo ship, delivery trucks and 
 (requestAnimationFrame along the lane paths; SVG SMIL looked frozen on the owner's phone). The vehicles are realistic side-view pictures
 (`assets/site/fx-plane|ship|truck|bike.webp`, ElevenLabs Seedream 5.5, transparent). They always drive at full speed, also with reduced motion
 (many Windows PCs): the owner wants them moving everywhere and asked for no pause button.
+Maintenance mode (14 Dec 2026): migration `20261214000001_maintenance_mode` applied to the live DB. Admin, Store Settings, panel
+"Website open / closed" (needs settings.write) calls `admin_set_maintenance(p_on, p_message)`; the flag is `app.site_content` key `maintenance`.
+While closed the shop shows only a "We'll be back soon" page (`closedPage()` in `js/api.js`, CSS `.closed-page`; the admin's preview iframe
+still shows the shop), `quote_cart` and `place_order` refuse (hint `conflict`); `place_order`'s body now lives in `app.place_order_open`.
+Public `site_status()` returns the flag; a closed page re-checks every minute and reloads when reopened. Tests: `supabase/tests/maintenance.test.ts`, E2E 6h.
 Product photos are never AI-made: they stay the owner's real photos.
 Local test note: in a fresh container run `npm ci` in `supabase/tests`, `e2e` and `vps/worker` first; the E2E only passes after
 vitest (as `run-tests.sh` does), not straight after a bare `db reset`.
